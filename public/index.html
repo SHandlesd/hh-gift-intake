@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b3a2e">
-  <meta name="description" content="H & H Emporium & Designs customizes tumblers, apparel, hats, totes, journals, banners, engraving, and more. Share your idea, photos, timing, and budget.">
+  <meta name="description" content="H & H Emporium & Designs customizes tumblers, apparel, hats, totes, journals, banners, engraving, and more. Browse the price list or send a request for a quote.">
   <title>Custom Gift Intake · H & H Emporium & Designs</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip" href="#request">Skip to the form</a>
+  <a class="skip" href="#inquiry-form">Skip to the form</a>
   <header class="top">
     <div class="wrap top-inner">
       <div class="brand">
@@ -51,6 +51,26 @@
           <li>Vinyl Banners &amp; more</li>
         </ul>
       </section>
+      <section class="path-choice" id="path-choice" aria-labelledby="path-choice-title">
+        <h2 id="path-choice-title">How would you like to start?</h2>
+        <p>Check prices first, or send your idea straight to Shelby for a quote.</p>
+        <ul class="path-grid">
+          <li>
+            <a class="path-card" href="/price-list">
+              <span class="path-kicker">Option A</span>
+              <strong>Browse the price list</strong>
+              <span class="path-detail">Apparel, tumblers, and add-on fees. No login.</span>
+            </a>
+          </li>
+          <li>
+            <a class="path-card path-card-quote" href="#inquiry-form">
+              <span class="path-kicker">Option B</span>
+              <strong>Skip pricing — just send in my request for a quote</strong>
+              <span class="path-detail">Jump straight to the inquiry form.</span>
+            </a>
+          </li>
+        </ul>
+      </section>
     </div>
     <div class="layout" id="layout">
       <aside class="intro">
@@ -66,7 +86,7 @@
       </aside>
 
       <div class="composer">
-        <form id="request" class="sheet" novalidate>
+        <form id="inquiry-form" class="sheet" novalidate tabindex="-1" aria-label="Inquiry form">
           <label class="rush-card">
             <input type="checkbox" name="christmasRush" value="yes">
             <span>

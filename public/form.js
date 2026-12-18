@@ -42,12 +42,13 @@ const EXT_BY_TYPE = {
 const PREVIEWABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"]);
 const PHOTO_RULE = "needs to be a JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF photo.";
 
-const form = document.getElementById("request");
+const form = document.getElementById("inquiry-form");
 const drop = document.getElementById("field-inspiration");
 const fileInput = document.getElementById("inspiration");
 const thumbs = document.getElementById("thumbs");
 const photoCount = document.getElementById("photo-count");
 const layout = document.getElementById("layout");
+const pathChoice = document.getElementById("path-choice");
 const thanks = document.getElementById("thanks");
 const state = { files: [], failures: [] };
 let tumblerManual = false;
@@ -547,6 +548,7 @@ function addFact(list, term, value) {
 
 function showThanks(data) {
   layout.hidden = true;
+  if (pathChoice) pathChoice.hidden = true;
   thanks.hidden = false;
   document.getElementById("ref-code").textContent = data.reference;
   const list = document.getElementById("thanks-facts");
@@ -689,6 +691,7 @@ document.getElementById("another").addEventListener("click", () => {
   showPhotoFailures();
   syncConditional();
   thanks.hidden = true;
+  if (pathChoice) pathChoice.hidden = false;
   layout.hidden = false;
   document.title = PAGE_TITLE;
   document.getElementById("name").focus();
@@ -735,6 +738,23 @@ if ("IntersectionObserver" in window) {
   for (const section of sections) observer.observe(section);
 }
 stepLinks.get("contact")?.classList.add("is-current");
+
+function focusInquiryForm() {
+  const target = document.getElementById("inquiry-form");
+  if (!target || target.closest("[hidden]")) return;
+  target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  if (document.activeElement !== target) target.focus({ preventScroll: true });
+}
+
+for (const link of document.querySelectorAll('a[href="#inquiry-form"]')) {
+  link.addEventListener("click", () => {
+    window.requestAnimationFrame(() => focusInquiryForm());
+  });
+}
+
+if (location.hash === "#inquiry-form") {
+  window.addEventListener("load", () => focusInquiryForm());
+}
 
 syncConditional();
 renderThumbs();

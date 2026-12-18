@@ -1000,3 +1000,260 @@ html.is-embedded .layout { padding-top: 12px; }
     transition: none !important;
   }
 }
+
+#inquiry-form { scroll-margin-top: 108px; }
+#inquiry-form:focus {
+  outline: 2px solid var(--forest);
+  outline-offset: 4px;
+}
+html.is-embedded #inquiry-form { scroll-margin-top: 16px; }
+
+a.brand { text-decoration: none; color: inherit; }
+
+.path-choice {
+  margin: 18px 0 2px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 250, 244, 0.9);
+  border: 1px solid rgba(198, 161, 90, 0.5);
+}
+.path-choice h2 {
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  margin-bottom: 6px;
+}
+.path-choice > p { margin: 0 0 14px; color: var(--ink-soft); }
+.path-grid {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-grid li { margin: 0; min-width: 0; }
+.path-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 16px 18px;
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--forest-deep);
+  background: #fff;
+  border: 1.5px solid rgba(27, 58, 47, 0.18);
+  box-shadow: inset 4px 0 0 var(--gold-line);
+}
+.path-card-quote {
+  background: #f3f7f4;
+  border-color: rgba(27, 58, 47, 0.28);
+  box-shadow: inset 4px 0 0 var(--forest);
+}
+.path-card:hover { border-color: var(--forest); }
+.path-kicker {
+  color: var(--gold-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.path-card strong {
+  font-family: var(--serif);
+  font-size: clamp(1.28rem, 2vw, 1.55rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.path-detail {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.page-prices main { min-width: 0; }
+.price-intro { padding: 28px 0 4px; min-width: 0; }
+.price-intro h1 {
+  font-size: clamp(2rem, 4.2vw, 3.35rem);
+  max-width: 16ch;
+  margin-bottom: 12px;
+}
+.price-intro .lede { max-width: 62ch; }
+.no-text { color: var(--ink-soft); font-size: 0.95rem; }
+p.no-text { margin: 4px 0 0; }
+.site-foot .no-text { display: inline-block; margin-top: 4px; }
+.price-cta { margin: 16px 0 8px; }
+a.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+.group-callout {
+  margin: 8px 0 18px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--sage);
+  border: 1.5px solid rgba(47, 86, 68, 0.35);
+  box-shadow: inset 4px 0 0 var(--gold-line);
+}
+.group-callout p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+#apparel-estimate { margin-top: 0; }
+#apparel-estimate h2 {
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  margin-bottom: 4px;
+}
+.price-select {
+  width: 100%;
+  background: #fff;
+  border: 1px solid rgba(36, 28, 23, 0.16);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  min-height: 48px;
+  color: inherit;
+}
+.price-select:focus {
+  outline: none;
+  border-color: var(--forest);
+  box-shadow: 0 0 0 4px rgba(27, 58, 47, 0.12);
+}
+.estimate-rate {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  letter-spacing: -0.03em;
+  color: var(--forest);
+  line-height: 1.1;
+}
+.estimate-stack .estimate-kicker { margin-top: 12px; }
+.estimate-stack .estimate-kicker:first-child { margin-top: 0; }
+#apparel-each {
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  color: var(--forest);
+}
+.filter-bar { margin: 22px 0 6px; }
+.filter-bar p { margin: 0 0 10px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(27, 58, 47, 0.28);
+  background: #fff;
+  color: var(--forest-deep);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.filter-btn:hover { border-color: var(--forest); }
+.filter-btn.is-selected,
+.filter-btn[aria-pressed="true"] {
+  background: var(--forest);
+  color: #f6edd9;
+  border-color: var(--forest);
+}
+.price-section {
+  margin: 14px 0;
+  padding: 18px 16px 10px;
+  background: rgba(255, 250, 244, 0.88);
+  border: 1px solid rgba(198, 161, 90, 0.4);
+  border-radius: 18px;
+  min-width: 0;
+  max-width: 100%;
+}
+.price-section h2 {
+  font-size: clamp(1.4rem, 2vw, 1.85rem);
+  margin-bottom: 6px;
+}
+.price-section > p { color: var(--ink-soft); }
+.price-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.price-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.price-table th,
+.price-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+}
+.price-table thead th {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--moss);
+}
+.price-table td,
+.price-table thead th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.price-table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 9.5rem;
+  background: #fffaf4;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 1px 0 0 rgba(36, 28, 23, 0.06);
+}
+.price-table tbody tr:hover td,
+.price-table tbody tr:hover th[scope="row"] { background: #f3f7f4; }
+.service-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.service-card {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(27, 58, 47, 0.14);
+}
+.service-card h3 { font-size: 1.22rem; margin-bottom: 6px; }
+.service-card p { margin: 0 0 10px; color: var(--ink-soft); }
+.quote-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--forest);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+@media (min-width: 720px) {
+  .path-grid { grid-template-columns: 1fr 1fr; }
+  .service-list { grid-template-columns: 1fr 1fr; }
+  .price-cta .button-primary { width: auto; }
+}
+@media (min-width: 980px) {
+  .service-list { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .price-cta .button-primary,
+  a.button-primary { width: 100%; }
+}
