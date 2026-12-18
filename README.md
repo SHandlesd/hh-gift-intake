@@ -1,2 +1,65 @@
-# hh-gift-intake
-hh-gift-intake
+# H & H Emporium & Designs — Christmas custom gift intake
+
+A shareable request form for holiday custom orders. Prospects describe the gift, attach inspiration photos, and choose delivery, budget, and timing. Shelby reviews everything on the studio desk.
+
+The public form is `/`. No login is required. The form may be emailed as a link or placed in an iframe on [handhemporium.com](https://handhemporium.com). It does not send `X-Frame-Options` or a `frame-ancestors` restriction. When the form is opened on its own, the footer includes a link back to the shop. That link hides itself inside an iframe.
+
+## Run
+
+```bash
+npm install
+npm start
+```
+
+The app listens on `PORT` (default `3000`).
+
+| Path | What it is |
+| --- | --- |
+| `/` | Public gift request form |
+| `/submissions` | Studio desk for reviewing inquiries and photos |
+| `/api/submissions` | JSON list of inquiries |
+| `/api/submissions/:reference` | One inquiry as JSON |
+| `/uploads/:reference/:file` | An inspiration photo (`?download=1` to download) |
+
+Submissions are stored in SQLite at `data/intake.sqlite`. Photos are stored in `data/uploads/<reference>/`. Set `DATA_DIR` to move both.
+
+## Webhook
+
+If `WEBHOOK_URL` is set, each new inquiry is `POST`ed there as JSON **after** the form has already been saved. A slow or failed webhook does not block the prospect.
+
+Optional `WEBHOOK_SECRET`:
+
+- `X-Webhook-Secret` is the secret itself, for simple filters.
+- `X-HH-Signature` is `sha256=` plus the HMAC-SHA256 of the raw body.
+
+```json
+{
+  "event": "gift_inquiry.created",
+  "sentAt": "2026-12-18T00:00:00.000Z",
+  "inquiry": {
+    "reference": "HH-2026-AB3K",
+    "submittedAt": "2026-12-18T00:00:00.000Z",
+    "contact": {},
+    "request": {},
+    "delivery": {},
+    "budget": {},
+    "details": {},
+    "images": [{ "fileName": "idea.jpg", "url": "https://example.com/uploads/HH-2026-AB3K/a1b2c3d4.jpg", "downloadUrl": "https://example.com/uploads/HH-2026-AB3K/a1b2c3d4.jpg?download=1" }],
+    "links": {}
+  }
+}
+```
+
+Set `PUBLIC_BASE_URL` to the public `https` origin so image links in the payload are absolute.
+
+## Embed
+
+Paste this into an HTML section. Replace the origin with the live form URL. The script is optional; it lets the frame grow with the form. If the editor removes scripts, increase the iframe `min-height`.
+
+```html
+<iframe id="hh-gift-form" title="Christmas custom gift request — H & H Emporium & Designs" src="https://YOUR-FORM-URL/" style="width:100%;border:0;min-height:960px;background:#f3eee4"></iframe>
+```
+
+The same snippet, with the resizer, is on `/submissions`.
+
+The studio desk is not linked from the public form. Bookmark `/submissions` and don’t publish that address on the shop site — inquiries are visible to anyone with the link.

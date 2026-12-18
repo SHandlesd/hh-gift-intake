@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b3a2e">
+  <meta name="description" content="Tell H & H Emporium & Designs about the custom Christmas gift you have in mind. Share ideas, photos, timing, and budget.">
+  <title>Christmas Custom Gift Request · H & H Emporium & Designs</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (window.self !== window.top) document.documentElement.classList.add("is-embedded");
+      } catch (e) {
+        document.documentElement.classList.add("is-embedded");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#request">Skip to the form</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <span class="crest" aria-hidden="true">H&amp;H</span>
+        <span class="brand-text">
+          <span class="brand-name">H &amp; H Emporium &amp; Designs</span>
+          <span class="brand-sub">Christmas custom gifts</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <div class="layout" id="layout">
+      <aside class="intro">
+        <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Made to order, just for you</p>
+        <h1>A gift, <em>made for them.</em></h1>
+        <p class="lede">Tell Shelby who it’s for, what you’re imagining, and when you need it. She’ll write back personally — with ideas, timing, and a quote — before anything is made.</p>
+        <div class="next-card">
+          <h2>What happens next</h2>
+          <ol>
+            <li><span>01</span><p>You share the person, the idea, and any photos you love.</p></li>
+            <li><span>02</span><p>Shelby replies by email, text, or a phone call.</p></li>
+            <li><span>03</span><p>When it feels right, she makes the gift and gets it to you.</p></li>
+          </ol>
+        </div>
+      </aside>
+
+      <div class="composer">
+        <form id="request" class="sheet" novalidate>
+          <nav class="steps" aria-label="Form sections">
+            <a href="#contact">Contact</a>
+            <a href="#gift">The gift</a>
+            <a href="#photos">Photos</a>
+            <a href="#delivery">Delivery</a>
+            <a href="#budget">Budget</a>
+            <a href="#details">Details</a>
+          </nav>
+          <div id="error-summary" class="summary" hidden></div>
+          <p id="form-banner" class="banner" hidden></p>
+          <noscript>
+            <p class="banner">This form needs JavaScript so you can add inspiration photos and delivery details. Please turn it on, then reload the page.</p>
+          </noscript>
+
+          <section class="block" id="contact" aria-labelledby="contact-title">
+            <header class="block-head">
+              <span class="num">01</span>
+              <div>
+                <h2 id="contact-title">How should Shelby reach you?</h2>
+                <p>A name, an email, and the way you actually want to hear back.</p>
+              </div>
+            </header>
+            <div class="pair">
+              <div class="field">
+                <label for="name">Your name <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                <input id="name" name="name" type="text" autocomplete="name" maxlength="80" aria-describedby="name-error">
+                <p class="field-error" id="name-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="email">Email <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                <input id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="200" aria-describedby="email-error">
+                <p class="field-error" id="email-error" hidden></p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="phone">Phone number</label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" aria-describedby="phone-note phone-error">
+              <p class="hint" id="phone-note">Helpful if you have it. Required only if you prefer a text or a call.</p>
+              <p class="field-error" id="phone-error" hidden></p>
+            </div>
+            <fieldset id="field-contactMethod" data-field="contactMethod" tabindex="-1" aria-describedby="contactMethod-error">
+              <legend>Preferred contact <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-3"><!--CHOICES:contactMethod--></div>
+              <p class="field-error" id="contactMethod-error" hidden></p>
+            </fieldset>
+          </section>
+
+          <section class="block" id="gift" aria-labelledby="gift-title">
+            <header class="block-head">
+              <span class="num">02</span>
+              <div>
+                <h2 id="gift-title">What are you hoping for?</h2>
+                <p>Choose anything that fits. A few details help her sketch the right piece.</p>
+              </div>
+            </header>
+            <fieldset id="field-giftTypes" data-field="giftTypes" tabindex="-1" aria-describedby="giftTypes-error">
+              <legend>Gift type <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-2"><!--CHOICES:giftTypes--></div>
+              <p class="field-error" id="giftTypes-error" hidden></p>
+            </fieldset>
+            <div class="field" id="other-gift" hidden>
+              <label for="giftTypeOther">What else do you have in mind?</label>
+              <input id="giftTypeOther" name="giftTypeOther" type="text" maxlength="160" aria-describedby="giftTypeOther-error">
+              <p class="field-error" id="giftTypeOther-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="recipientNotes">Recipient and occasion</label>
+              <textarea id="recipientNotes" name="recipientNotes" rows="3" maxlength="2000" placeholder="My mom, for Christmas morning. She collects snowmen and drinks tea all day."></textarea>
+            </div>
+            <div class="field">
+              <label for="personalization">Personalization</label>
+              <textarea id="personalization" name="personalization" rows="3" maxlength="2000" placeholder="Names, monograms, a date, a short quote…"></textarea>
+              <p class="hint">Names, initials, dates, or a line of text you’d like on the piece.</p>
+            </div>
+            <div class="field">
+              <label for="description">Describe the gift <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+              <textarea id="description" name="description" rows="5" maxlength="4000" placeholder="Matching 20oz tumblers for my three sisters, with their married initials and a small holly sprig." aria-describedby="description-error"></textarea>
+              <p class="field-error" id="description-error" hidden></p>
+            </div>
+          </section>
+
+          <section class="block" id="photos" aria-labelledby="photos-title">
+            <header class="block-head">
+              <span class="num">03</span>
+              <div>
+                <h2 id="photos-title">Pictures that capture the idea</h2>
+                <p>Optional, and often the most helpful part. Snapshots from your camera roll are welcome.</p>
+              </div>
+            </header>
+            <div class="drop" id="field-inspiration" data-field="inspiration">
+              <input id="inspiration" type="file" aria-label="Inspiration photos" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple>
+              <span class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="36" height="36">
+                  <rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="17" cy="20" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M8 32l9-8 6 5 5-4 12 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="drop-title">Drop photos here, or tap to choose</span>
+              <span class="drop-note">JPG, PNG, WebP, GIF, or HEIC · up to 10 photos · 10 MB each</span>
+            </div>
+            <div id="thumbs" class="thumbs"></div>
+            <p id="photo-count" class="hint" aria-live="polite"></p>
+            <p class="field-error" id="inspiration-error" hidden></p>
+          </section>
+
+          <section class="block" id="delivery" aria-labelledby="delivery-title">
+            <header class="block-head">
+              <span class="num">04</span>
+              <div>
+                <h2 id="delivery-title">How should it arrive?</h2>
+                <p>Pickup, a local delivery, or shipping — and whether it should be ready to give.</p>
+              </div>
+            </header>
+            <fieldset id="field-deliveryMethod" data-field="deliveryMethod" tabindex="-1" aria-describedby="deliveryMethod-error">
+              <legend>Delivery method <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-3"><!--CHOICES:deliveryMethod--></div>
+              <p class="field-error" id="deliveryMethod-error" hidden></p>
+            </fieldset>
+            <p id="pickup-note" class="hint" hidden>Shelby will share pickup details when she confirms your gift.</p>
+            <div id="address-fields" hidden>
+              <p class="hint" id="address-hint"></p>
+              <div class="field">
+                <label for="shipToName">Who is receiving it?</label>
+                <input id="shipToName" name="shipToName" type="text" autocomplete="name" maxlength="80">
+              </div>
+              <div class="field">
+                <label for="address1">Street address <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                <input id="address1" name="address1" type="text" autocomplete="address-line1" maxlength="120" aria-describedby="address1-error">
+                <p class="field-error" id="address1-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="address2">Apartment, suite, or other</label>
+                <input id="address2" name="address2" type="text" autocomplete="address-line2" maxlength="120">
+              </div>
+              <div class="addr-grid">
+                <div class="field">
+                  <label for="city">City <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                  <input id="city" name="city" type="text" autocomplete="address-level2" maxlength="80" aria-describedby="city-error">
+                  <p class="field-error" id="city-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="region">State <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                  <input id="region" name="region" type="text" autocomplete="address-level1" maxlength="40" aria-describedby="region-error">
+                  <p class="field-error" id="region-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="postalCode">Postal code <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+                  <input id="postalCode" name="postalCode" type="text" autocomplete="postal-code" maxlength="14" autocapitalize="characters" aria-describedby="postalCode-error">
+                  <p class="field-error" id="postalCode-error" hidden></p>
+                </div>
+              </div>
+            </div>
+            <fieldset id="field-wrapping" data-field="wrapping" tabindex="-1" aria-describedby="wrapping-error">
+              <legend>Gift wrapping <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-3"><!--CHOICES:wrapping--></div>
+              <p class="field-error" id="wrapping-error" hidden></p>
+            </fieldset>
+            <div class="field">
+              <label for="receiveBy">Target receive-by date</label>
+              <input id="receiveBy" name="receiveBy" type="date" aria-describedby="receiveBy-hint receiveBy-error">
+              <p class="hint" id="receiveBy-hint">When you’d like it in hand. If the date is tight, Shelby will tell you honestly what she can do.</p>
+              <p class="field-error" id="receiveBy-error" hidden></p>
+            </div>
+          </section>
+
+          <section class="block" id="budget" aria-labelledby="budget-title">
+            <header class="block-head">
+              <span class="num">05</span>
+              <div>
+                <h2 id="budget-title">What feels comfortable to spend?</h2>
+                <p>A range is perfect. This guides the design — it isn’t a charge.</p>
+              </div>
+            </header>
+            <fieldset id="field-budgetTier" data-field="budgetTier" tabindex="-1" aria-describedby="budgetTier-error">
+              <legend>Budget range <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-2"><!--CHOICES:budgetTier--></div>
+              <p class="field-error" id="budgetTier-error" hidden></p>
+            </fieldset>
+            <fieldset id="field-budgetScope" data-field="budgetScope" tabindex="-1" aria-describedby="budgetScope-error">
+              <legend>This range is <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-2"><!--CHOICES:budgetScope--></div>
+              <p class="field-error" id="budgetScope-error" hidden></p>
+            </fieldset>
+            <div class="field">
+              <label for="budgetNote">A specific budget note <span class="optional">optional</span></label>
+              <input id="budgetNote" name="budgetNote" type="text" maxlength="400" placeholder="Hoping to stay near $75 if the tumblers are simple.">
+            </div>
+          </section>
+
+          <section class="block" id="details" aria-labelledby="details-title">
+            <header class="block-head">
+              <span class="num">06</span>
+              <div>
+                <h2 id="details-title">Quantity, color, and the little details</h2>
+                <p>Palette, theme, and any date that can’t move.</p>
+              </div>
+            </header>
+            <fieldset id="field-quantityMode" data-field="quantityMode" tabindex="-1" aria-describedby="quantityMode-error">
+              <legend>Quantity needed <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
+              <div class="choices cols-2"><!--CHOICES:quantityMode--></div>
+              <p class="field-error" id="quantityMode-error" hidden></p>
+            </fieldset>
+            <div class="field" id="exact-quantity" hidden>
+              <label for="quantityExact">How many? <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
+              <input id="quantityExact" name="quantityExact" type="number" inputmode="numeric" min="1" max="9999" step="1" aria-describedby="quantityExact-error">
+              <p class="field-error" id="quantityExact-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="colors">Preferred colors and palette</label>
+              <input id="colors" name="colors" type="text" maxlength="160" placeholder="Forest green, cream, and a touch of gold">
+            </div>
+            <fieldset id="field-theme" data-field="theme" tabindex="-1">
+              <legend>Style and holiday theme</legend>
+              <div class="choices cols-2"><!--CHOICES:theme--></div>
+            </fieldset>
+            <div class="field" id="theme-other" hidden>
+              <label for="themeOther">Describe the style</label>
+              <input id="themeOther" name="themeOther" type="text" maxlength="200" aria-describedby="themeOther-error">
+              <p class="field-error" id="themeOther-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="eventDate">Hard deadline or event date</label>
+              <input id="eventDate" name="eventDate" type="date" aria-describedby="eventDate-hint eventDate-error">
+              <p class="hint" id="eventDate-hint">A party, a shipping cutoff, or the day it needs to be given.</p>
+              <p class="field-error" id="eventDate-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="anythingElse">Anything else you’d like to share?</label>
+              <textarea id="anythingElse" name="anythingElse" rows="4" maxlength="4000" placeholder="Allergies, sizes, a shop you love, or a detail that would make it feel like them."></textarea>
+            </div>
+          </section>
+
+          <div class="hp" aria-hidden="true">
+            <label for="hh_leave_blank">Leave this blank</label>
+            <input id="hh_leave_blank" name="hh_leave_blank" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="submit-row">
+            <button class="button-primary" type="submit" id="submit-btn">
+              <span class="btn-label">Send my request</span>
+            </button>
+            <p class="fine-print">Sending this doesn’t place an order or a charge. Shelby will follow up before anything is made.</p>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="thanks-wrap" id="thanks" hidden>
+      <div class="thanks-card">
+        <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Request received</p>
+        <h2 id="thanks-title" tabindex="-1">It’s with Shelby now.</h2>
+        <p class="lede">Keep this reference handy. She’ll reply by your preferred method to talk through the details. Nothing is made or charged until then.</p>
+        <p class="ref-label">Your reference</p>
+        <p class="ref-code" id="ref-code"></p>
+        <dl class="facts thanks-facts" id="thanks-facts"></dl>
+        <button type="button" class="button-ghost" id="another">Send another request</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap site-foot">
+    <p>H &amp; H Emporium &amp; Designs</p>
+    <a class="back-home" href="https://handhemporium.com">Back to handhemporium.com</a>
+  </footer>
+  <script src="/form.js" defer></script>
+</body>
+</html>

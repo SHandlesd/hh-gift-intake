@@ -1,0 +1,16 @@
+{
+  "name": "hh-christmas-gift-intake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Christmas custom gift intake form for H & H Emporium & Designs",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0"
+  }
+}
