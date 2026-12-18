@@ -121,6 +121,14 @@ function contentDisposition(kind, filename) {
   return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
+function readInspirationCount(raw) {
+  if (raw === undefined) return null;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const count = Number(String(value ?? "").trim());
+  if (!Number.isInteger(count) || count < 0) return Number.NaN;
+  return count;
+}
+
 function parseMultipart(req, tmpDir) {
   return new Promise((resolve, reject) => {
     let busboy;
@@ -129,7 +137,9 @@ function parseMultipart(req, tmpDir) {
         headers: req.headers,
         limits: {
           files: MAX_FILES + 2,
-          fileSize: MAX_FILE_BYTES,
+          // busboy marks a part truncated when it lands exactly on fileSize.
+          // Allow one extra byte so a photo of exactly 10 MB is kept intact.
+          fileSize: MAX_FILE_BYTES + 1,
           fields: 60,
           fieldSize: 100_000,
           parts: 80,
@@ -148,6 +158,9 @@ function parseMultipart(req, tmpDir) {
     let finished = false;
     let settled = false;
     let filesLimited = false;
+    let partsLimited = false;
+    let fieldsLimited = false;
+    let malformedInspiration = 0;
 
     const fail = (error) => {
       if (settled) return;
@@ -157,10 +170,17 @@ function parseMultipart(req, tmpDir) {
     const done = () => {
       if (settled || !finished || pending > 0) return;
       settled = true;
-      resolve({ fields, files, filesLimited });
+      resolve({ fields, files, filesLimited, partsLimited, fieldsLimited, malformedInspiration });
     };
 
     busboy.on("field", (name, value) => {
+      // A file part with an empty filename is parsed as a text field unless
+      // its Content-Type is application/octet-stream. Keep it out of the
+      // saved fields and refuse the submission instead of dropping the photo.
+      if (name === "inspiration") {
+        malformedInspiration += 1;
+        return;
+      }
       if (fields[name] === undefined) fields[name] = value;
       else if (Array.isArray(fields[name])) fields[name].push(value);
       else fields[name] = [fields[name], value];
@@ -193,6 +213,12 @@ function parseMultipart(req, tmpDir) {
 
     busboy.on("filesLimit", () => {
       filesLimited = true;
+    });
+    busboy.on("partsLimit", () => {
+      partsLimited = true;
+    });
+    busboy.on("fieldsLimit", () => {
+      fieldsLimited = true;
     });
     busboy.on("error", (error) => {
       error.status = 400;
@@ -237,6 +263,13 @@ async function createSubmission(req, res) {
   const tmpDir = fs.mkdtempSync(path.join(dataDir, "tmp", "up-"));
   try {
     const parsed = await parseMultipart(req, tmpDir);
+    if (parsed.partsLimited || parsed.fieldsLimited) {
+      sendJson(req, res, 400, {
+        ok: false,
+        error: "We couldn't read the whole form. Please try again.",
+      });
+      return;
+    }
     if (String(parsed.fields.hh_leave_blank || "").trim()) {
       sendJson(req, res, 201, { ok: true, reference: makeReference(), inquiry: null });
       return;
@@ -248,11 +281,28 @@ async function createSubmission(req, res) {
       errors.inspiration = "You can attach up to 10 inspiration photos.";
     }
 
+    const expectedCount = readInspirationCount(parsed.fields.inspirationCount);
+    const countMismatch = expectedCount !== null && expectedCount !== uploads.length;
+    const attachmentFailed = parsed.malformedInspiration > 0 || countMismatch;
+    if (attachmentFailed) {
+      errors.inspiration =
+        "A photo didn't come through. Please refresh the page, add the photo again, and resend.";
+      console.log(
+        JSON.stringify({
+          event: "submission.rejected",
+          reason: "inspiration",
+          malformed: parsed.malformedInspiration,
+          received: uploads.length,
+          expected: Number.isInteger(expectedCount) ? expectedCount : null,
+        }),
+      );
+    }
+
     const accepted = [];
     if (!errors.inspiration) {
       for (const file of uploads) {
         const label = cleanOriginalName(file.filename);
-        if (file.truncated) {
+        if (file.truncated || file.size > MAX_FILE_BYTES) {
           errors.inspiration = `${label} is over 10 MB. Please choose a smaller photo.`;
           break;
         }

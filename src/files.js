@@ -35,8 +35,9 @@ export function sniffImage(buffer) {
   }
   if (buffer.subarray(4, 8).toString("ascii") === "ftyp") {
     const brand = buffer.subarray(8, 12).toString("ascii").toLowerCase();
-    if (HEIC_BRANDS.has(brand)) return "image/heic";
     const box = buffer.subarray(8, Math.min(buffer.length, 80)).toString("ascii").toLowerCase();
+    if (box.includes("avif") || box.includes("avis")) return null;
+    if (HEIC_BRANDS.has(brand)) return "image/heic";
     if (box.includes("heic") || box.includes("heix") || box.includes("hevc") || box.includes("heim")) {
       return "image/heic";
     }
