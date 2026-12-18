@@ -31,8 +31,9 @@ If `WEBHOOK_URL` is set, each new inquiry is `POST`ed there as JSON **after** th
 
 Optional `WEBHOOK_SECRET`:
 
+- `Authorization` is `Bearer` plus the secret.
 - `X-Webhook-Secret` is the secret itself, for simple filters.
-- `X-HH-Signature` is `sha256=` plus the HMAC-SHA256 of the raw body.
+- `X-HH-Signature` and `X-Hub-Signature-256` are `sha256=` plus the HMAC-SHA256 of the raw JSON body.
 
 ```json
 {
