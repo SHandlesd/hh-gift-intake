@@ -1,8 +1,25 @@
+const PAGE_TITLE = "Custom Gift Intake · H & H Emporium & Designs";
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
-const EXT = /\.(jpe?g|jpe|jfif|png|webp|gif|heic|heif)$/i;
-const PREVIEW_EXT = /\.(jpe?g|jpe|jfif|png|webp|gif)$/i;
-const MIME_EXT = {
+const TYPE_BY_EXT = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  jpe: "image/jpeg",
+  jfif: "image/jpeg",
+  pjp: "image/jpeg",
+  pjpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  heic: "image/heic",
+  heif: "image/heif",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  dib: "image/bmp",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+};
+const EXT_BY_TYPE = {
   "image/jpeg": ".jpg",
   "image/jpg": ".jpg",
   "image/pjpeg": ".jpg",
@@ -14,17 +31,16 @@ const MIME_EXT = {
   "image/heif": ".heif",
   "image/heic-sequence": ".heic",
   "image/heif-sequence": ".heif",
+  "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/x-ms-bmp": ".bmp",
+  "image/x-bmp": ".bmp",
+  "image/tiff": ".tif",
+  "image/tif": ".tif",
+  "image/x-tiff": ".tif",
 };
-const PREVIEW_MIME = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/pjpeg",
-  "image/png",
-  "image/x-png",
-  "image/webp",
-  "image/gif",
-]);
-const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis"]);
+const PREVIEWABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"]);
+const PHOTO_RULE = "needs to be a JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF photo.";
 
 const form = document.getElementById("request");
 const drop = document.getElementById("field-inspiration");
@@ -33,7 +49,9 @@ const thumbs = document.getElementById("thumbs");
 const photoCount = document.getElementById("photo-count");
 const layout = document.getElementById("layout");
 const thanks = document.getElementById("thanks");
-const state = { files: [] };
+const state = { files: [], failures: [] };
+let preparingPhotos = 0;
+let photoSerial = 0;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function reportFrameHeight() {
@@ -83,9 +101,9 @@ function syncConditional() {
 
   const method = document.querySelector('input[name="contactMethod"]:checked')?.value;
   document.getElementById("phone-note").textContent =
-    method === "text" || method === "phone"
-      ? "Required for a text or a call."
-      : "Helpful if you have it. Required only if you prefer a text or a call.";
+    method === "phone"
+      ? "Required for a phone call."
+      : "Helpful if you have it. Required only if you prefer a phone call.";
   reportFrameHeight();
 }
 
@@ -156,67 +174,93 @@ function setBanner(message) {
   banner.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
 }
 
-function mimeOf(file) {
-  return String(file?.type || "").split(";")[0].trim().toLowerCase();
-}
-
 function fileLabel(file) {
-  const name = String(file?.name || "").trim();
-  return name || "This photo";
+  return safeBase(file?.name) || "This photo";
 }
 
-function ascii(bytes, start, end) {
-  let out = "";
-  const stop = Math.min(end, bytes.length);
-  for (let i = start; i < stop; i += 1) out += String.fromCharCode(bytes[i]);
-  return out;
+function safeBase(name) {
+  const trimmed = String(name || "")
+    .replace(/\u0000/g, "")
+    .trim();
+  const base = trimmed.split(/[/\\]/).filter(Boolean).pop() || "";
+  if (!base || base === "." || base === "..") return "";
+  return base.slice(0, 120);
 }
 
-function sniffBytes(bytes) {
+function extensionOf(name) {
+  const match = /\.([a-z0-9]+)$/i.exec(safeBase(name));
+  return match ? match[1].toLowerCase() : "";
+}
+
+function canonicalType(type) {
+  const ext = EXT_BY_TYPE[String(type || "").toLowerCase()];
+  if (!ext) return "";
+  return TYPE_BY_EXT[ext.slice(1)] || "";
+}
+
+function sniffMime(bytes) {
   if (!bytes || bytes.length < 12) return "";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (png.every((byte, index) => bytes[index] === byte)) return "image/png";
-  const gif = ascii(bytes, 0, 6);
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  const ascii = (start, end) => String.fromCharCode(...bytes.slice(start, end));
+  const gif = ascii(0, 6);
   if (gif === "GIF87a" || gif === "GIF89a") return "image/gif";
-  if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP") return "image/webp";
-  if (ascii(bytes, 4, 8) === "ftyp") {
-    const box = ascii(bytes, 8, Math.min(bytes.length, 80)).toLowerCase();
-    if (box.includes("avif") || box.includes("avis")) return "";
-    const brand = ascii(bytes, 8, 12).toLowerCase();
-    if (HEIC_BRANDS.has(brand)) return "image/heic";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (bytes[0] === 0x42 && bytes[1] === 0x4d) return "image/bmp";
+  const tiff = ascii(0, 4);
+  if (tiff === "II*\u0000" || tiff === "MM\u0000*") return "image/tiff";
+  if (ascii(4, 8) === "ftyp") {
+    const box = ascii(8, Math.min(bytes.length, 80)).toLowerCase();
+    if (box.includes("avif") || box.includes("avis")) return "image/avif";
     if (box.includes("heic") || box.includes("heix") || box.includes("hevc") || box.includes("heim")) return "image/heic";
     if (box.includes("heif") || box.includes("mif1") || box.includes("msf1")) return "image/heif";
   }
   return "";
 }
 
-async function resolvedType(file) {
-  const declared = mimeOf(file);
-  if (MIME_EXT[declared]) return declared;
-  if (EXT.test(String(file?.name || ""))) return declared;
-  try {
-    return sniffBytes(new Uint8Array(await file.slice(0, 80).arrayBuffer()));
-  } catch {
-    return "";
-  }
+function uploadName(file) {
+  const base = safeBase(file?.name);
+  if (base) return base;
+  return `photo${EXT_BY_TYPE[String(file?.type || "").toLowerCase()] || ".jpg"}`;
 }
 
-function uploadFilename(item) {
-  const name = String(item.file?.name || "").trim();
-  if (name) return name;
-  return `photo${MIME_EXT[item.type] || MIME_EXT[mimeOf(item.file)] || ".jpg"}`;
+function badgeLabel(file) {
+  const type = String(file?.type || "").toLowerCase();
+  const ext = extensionOf(file?.name);
+  if (type.includes("tiff") || ext === "tif" || ext === "tiff") return "TIFF";
+  if (type.includes("heif") || ext === "heif") return "HEIF";
+  return "HEIC";
 }
 
-function fileForUpload(item) {
-  const filename = uploadFilename(item);
-  const type = item.file.type || (MIME_EXT[item.type] ? item.type : "");
-  if (item.file.name === filename && item.file.type === type) return item.file;
-  return new File([item.file], filename, { type, lastModified: item.file.lastModified || Date.now() });
+function previewable(file) {
+  return PREVIEWABLE.has(String(file?.type || "").toLowerCase());
 }
 
-function fileSignature(file) {
-  return `${String(file.name || "").trim()}|${file.size}|${file.lastModified}|${mimeOf(file)}`;
+async function inspectFile(file) {
+  const label = fileLabel(file);
+  if (!file || !file.size) return { error: `${label} is empty. Please choose a different photo.` };
+  if (file.size > MAX_BYTES) return { error: `${label} is over 10 MB. Please choose a smaller photo.` };
+  const header = new Uint8Array(await file.slice(0, 80).arrayBuffer());
+  const sniffed = sniffMime(header);
+  const type = String(file.type || "").toLowerCase();
+  const generic = !type || type === "application/octet-stream" || type === "binary/octet-stream" || type === "application/binary";
+  const fromType = canonicalType(type);
+  const fromExt = TYPE_BY_EXT[extensionOf(file.name)] || "";
+  const nonImage = Boolean(type) && !generic && !type.startsWith("image/");
+  if (nonImage && !sniffed) return { error: `${label} ${PHOTO_RULE}` };
+  const mime = sniffed || fromType || (generic ? fromExt : "");
+  if (!mime) return { error: `${label} ${PHOTO_RULE}` };
+  const bytes = await file.arrayBuffer();
+  const stable = new File([bytes], uploadName({ name: file.name, type: mime }), {
+    type: mime,
+    lastModified: Number.isFinite(file.lastModified) ? file.lastModified : Date.now(),
+  });
+  const original = safeBase(file.name);
+  return {
+    key: original ? `${original}:${file.size}:${file.lastModified}` : `blank:${photoSerial += 1}:${file.size}`,
+    file: stable,
+    url: previewable(stable) ? URL.createObjectURL(stable) : "",
+  };
 }
 
 function renderThumbs() {
@@ -233,22 +277,22 @@ function renderThumbs() {
       const badge = document.createElement("div");
       badge.className = "thumb-file";
       const kind = document.createElement("strong");
-      kind.textContent = String(item.type || "").includes("heif") ? "HEIF" : "HEIC";
+      kind.textContent = badgeLabel(item.file);
       const name = document.createElement("span");
-      name.textContent = fileLabel(item.file);
+      name.textContent = item.file.name;
       badge.append(kind, name);
       figure.append(badge);
     }
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "thumb-remove";
-    remove.setAttribute("aria-label", `Remove ${fileLabel(item.file)}`);
+    remove.setAttribute("aria-label", `Remove ${item.file.name}`);
     remove.textContent = "×";
     remove.addEventListener("click", () => {
       if (item.url) URL.revokeObjectURL(item.url);
       state.files = state.files.filter((entry) => entry !== item);
       renderThumbs();
-      clearFieldError("inspiration");
+      showPhotoFailures();
     });
     figure.append(remove);
     thumbs.append(figure);
@@ -259,87 +303,56 @@ function renderThumbs() {
   reportFrameHeight();
 }
 
-function showInspirationError(message) {
+function showPhotoFailures() {
   const error = document.getElementById("inspiration-error");
-  error.hidden = false;
-  error.textContent = message;
+  const dismiss = document.getElementById("inspiration-dismiss");
+  if (!state.failures.length) {
+    clearFieldError("inspiration");
+    if (dismiss) dismiss.hidden = true;
+    return;
+  }
+  const message = state.failures.length === 1 ? state.failures[0] : `${state.failures[0]} ${state.failures.length} photos need attention.`;
+  if (error) {
+    error.hidden = false;
+    error.textContent = message;
+  }
   drop.setAttribute("aria-invalid", "true");
+  if (dismiss) dismiss.hidden = false;
+  reportFrameHeight();
 }
 
-let ingestQueue = Promise.resolve();
-let attachGeneration = 0;
-
-function noteAttached() {
-  attachGeneration += 1;
-}
-
-function enqueueFiles(list) {
-  const files = [...list];
-  ingestQueue = ingestQueue
-    .then(() => ingestFiles(files))
-    .catch(() => {
-      showInspirationError("We couldn't read one of those photos. Please try again.");
-    });
-  return ingestQueue;
-}
-
-async function ingestFiles(list) {
-  const messages = [];
-  const reserved = new Map();
-  for (const item of state.files) reserved.set(item.sig, (reserved.get(item.sig) || 0) + 1);
-  for (const file of list) {
-    const sig = fileSignature(file);
-    if ((reserved.get(sig) || 0) > 0) {
-      reserved.set(sig, reserved.get(sig) - 1);
-      continue;
+async function addFiles(list) {
+  const incoming = [...list];
+  preparingPhotos += 1;
+  const failures = [];
+  const prepared = [];
+  try {
+    for (const file of incoming) {
+      if (state.files.length + prepared.length >= MAX_FILES) {
+        failures.push("You can attach up to 10 inspiration photos.");
+        break;
+      }
+      let item;
+      try {
+        item = await inspectFile(file);
+      } catch {
+        failures.push(`${fileLabel(file)} couldn't be read. Please choose it again.`);
+        continue;
+      }
+      if (item.error) {
+        failures.push(item.error);
+        continue;
+      }
+      if (state.files.some((entry) => entry.key === item.key) || prepared.some((entry) => entry.key === item.key)) continue;
+      prepared.push(item);
     }
-    if (state.files.length >= MAX_FILES) {
-      messages.push("You can attach up to 10 inspiration photos.");
-      break;
-    }
-    if (!file.size) {
-      messages.push(`${fileLabel(file)} is empty.`);
-      continue;
-    }
-    if (file.size > MAX_BYTES) {
-      messages.push(`${fileLabel(file)} is over 10 MB.`);
-      continue;
-    }
-    const type = await resolvedType(file);
-    const known = Boolean(MIME_EXT[type] || MIME_EXT[mimeOf(file)] || EXT.test(String(file.name || "")));
-    if (!known) {
-      messages.push(`${fileLabel(file)} needs to be a JPG, PNG, WebP, GIF, or HEIC photo.`);
-      continue;
-    }
-    const storedType = MIME_EXT[type] ? type : MIME_EXT[mimeOf(file)] ? mimeOf(file) : type;
-    const previewType = storedType || mimeOf(file);
-    const canPreview = PREVIEW_MIME.has(previewType) || PREVIEW_EXT.test(String(file.name || ""));
-    state.files.push({
-      sig,
-      file,
-      type: storedType || previewType,
-      url: canPreview ? URL.createObjectURL(file) : "",
-    });
-    reserved.set(sig, 1);
+  } finally {
+    preparingPhotos -= 1;
   }
+  for (const item of prepared) state.files.push(item);
+  state.failures = failures;
   renderThumbs();
-  if (messages.length) showInspirationError(messages[0]);
-  else clearFieldError("inspiration");
-}
-
-function filesFromDataTransfer(dataTransfer) {
-  const collected = [];
-  const items = dataTransfer?.items;
-  if (items && typeof items.length === "number") {
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      if (item.kind !== "file") continue;
-      const file = item.getAsFile?.();
-      if (file) collected.push(file);
-    }
-  }
-  if (!collected.length && dataTransfer?.files?.length) return [...dataTransfer.files];
-  return collected;
+  showPhotoFailures();
 }
 
 let dragDepth = 0;
@@ -358,28 +371,35 @@ drop.addEventListener("dragleave", (event) => {
     drop.classList.remove("is-over");
   }
 });
+function filesFromTransfer(dataTransfer) {
+  const collected = [];
+  const items = dataTransfer?.items;
+  if (items && items.length) {
+    for (const item of items) {
+      if (item.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file) collected.push(file);
+    }
+  }
+  if (collected.length) return collected;
+  return [...(dataTransfer?.files || [])];
+}
+
 drop.addEventListener("drop", (event) => {
   event.preventDefault();
   dragDepth = 0;
   drop.classList.remove("is-over");
-  const files = filesFromDataTransfer(event.dataTransfer);
-  if (files.length) {
-    noteAttached();
-    enqueueFiles(files);
-    return;
-  }
-  const generation = attachGeneration;
-  window.setTimeout(() => {
-    if (attachGeneration !== generation) return;
-    showInspirationError("That drop didn't include a photo file. Please choose the image from your device.");
-  }, 100);
+  addFiles(filesFromTransfer(event.dataTransfer));
 });
 fileInput.addEventListener("change", () => {
-  const files = [...(fileInput.files || [])];
-  fileInput.value = "";
-  if (!files.length) return;
-  noteAttached();
-  enqueueFiles(files);
+  const picked = [...(fileInput.files || [])];
+  addFiles(picked).finally(() => {
+    fileInput.value = "";
+  });
+});
+document.getElementById("inspiration-dismiss").addEventListener("click", () => {
+  state.failures = [];
+  showPhotoFailures();
 });
 
 function looksLikeEmail(value) {
@@ -398,8 +418,8 @@ function validateLocal() {
   if (!method) errors.contactMethod = "Please choose how you would like Shelby to reply.";
   const phone = fieldValue("phone");
   const digits = phone.replace(/\D/g, "");
-  if ((method === "text" || method === "phone") && !phone) {
-    errors.phone = "Please add a phone number for a text or a call.";
+  if (method === "phone" && !phone) {
+    errors.phone = "Please add a phone number for a call.";
   } else if (phone && (digits.length < 7 || digits.length > 15)) {
     errors.phone = "Please check that phone number.";
   }
@@ -439,6 +459,7 @@ function validateLocal() {
   if (document.querySelector('input[name="theme"]:checked')?.value === "custom" && fieldValue("themeOther").length < 2) {
     errors.themeOther = "Tell us a little about the style you want.";
   }
+  if (state.failures.length) errors.inspiration = state.failures[0];
   return errors;
 }
 
@@ -464,11 +485,23 @@ function showThanks(data) {
     const gifts = inquiry.request.giftTypeLabels.join(", ");
     addFact(list, "Name", inquiry.contact.name);
     addFact(list, "Reply by", inquiry.contact.preferredMethodLabel);
+    if (inquiry.christmasRush) addFact(list, "Timing", "Christmas Rush");
     addFact(list, "Gift", gifts);
     addFact(list, "Delivery", inquiry.delivery.methodLabel);
     addFact(list, "Budget", `${inquiry.budget.tierLabel} · ${inquiry.budget.scopeLabel}`);
     addFact(list, "Needed by", inquiry.delivery.receiveByLabel);
     if (inquiry.images.length) addFact(list, "Photos", `${inquiry.images.length} attached`);
+  }
+  const warning = document.getElementById("thanks-warning");
+  const saved = inquiry?.images?.length ?? 0;
+  if (state.files.length !== saved) {
+    warning.hidden = false;
+    warning.textContent = saved
+      ? `Only ${saved} of ${state.files.length} photos were saved. Please resend the missing photo and mention reference ${data.reference}.`
+      : `Your photos were not saved with this request. Please resend them and mention reference ${data.reference}.`;
+  } else {
+    warning.hidden = true;
+    warning.textContent = "";
   }
   document.title = "Request received · H & H Emporium & Designs";
   const heading = document.getElementById("thanks-title");
@@ -478,6 +511,7 @@ function showThanks(data) {
 }
 
 form.addEventListener("change", (event) => {
+  if (event.target === fileInput || event.target.name === "inspiration") return;
   if (["deliveryMethod", "giftTypes", "theme", "quantityMode", "contactMethod"].includes(event.target.name)) {
     syncConditional();
   }
@@ -486,41 +520,32 @@ form.addEventListener("change", (event) => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const errors = validateLocal();
+  if (Object.keys(errors).length) {
+    showErrors(errors);
+    return;
+  }
+  if (preparingPhotos) {
+    setBanner("Still adding your photos. Please try sending again in a moment.");
+    return;
+  }
+  clearErrors();
   const button = document.getElementById("submit-btn");
-  if (button.disabled) return;
   const label = button.querySelector(".btn-label");
   button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  label.textContent = "Sending your request…";
   try {
-    await ingestQueue;
-    const errors = validateLocal();
-    if (Object.keys(errors).length) {
-      showErrors(errors);
-      return;
-    }
-    clearErrors();
-    button.setAttribute("aria-busy", "true");
-    label.textContent = "Sending your request…";
     const body = new FormData(form);
     body.delete("inspiration");
     body.delete("inspirationCount");
-    for (const item of state.files) {
-      const upload = fileForUpload(item);
-      body.append("inspiration", upload, upload.name);
-    }
+    for (const item of state.files) body.append("inspiration", item.file, uploadName(item.file));
     body.append("inspirationCount", String(state.files.length));
     const response = await fetch("/api/submissions", { method: "POST", body, headers: { Accept: "application/json" } });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.ok) {
       if (data?.errors) showErrors(data.errors);
       else setBanner(data?.error || "We couldn't send that just now. Please try again.");
-      return;
-    }
-    const savedImages = data.inquiry?.images?.length ?? 0;
-    if (state.files.length !== savedImages) {
-      const reference = data.reference ? ` Your reference is ${data.reference}.` : "";
-      setBanner(
-        `The request went through, but ${state.files.length === 1 ? "the photo did not attach" : "the photos did not all attach"}.${reference} Please refresh the page and send the missing photo again, and mention that reference if you write Shelby.`,
-      );
       return;
     }
     showThanks(data);
@@ -544,7 +569,7 @@ document.getElementById("another").addEventListener("click", () => {
   syncConditional();
   thanks.hidden = true;
   layout.hidden = false;
-  document.title = "Christmas Custom Gift Request · H & H Emporium & Designs";
+  document.title = PAGE_TITLE;
   document.getElementById("name").focus();
   window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   reportFrameHeight();

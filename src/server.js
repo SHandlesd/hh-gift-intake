@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import Busboy from "busboy";
 import { fillFormTemplate } from "./catalog.js";
@@ -33,7 +34,8 @@ const db = openDatabase(dataDir);
 
 const PORT = Number(process.env.PORT) || 3000;
 const REFERENCE_RE = /^HH-\d{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
-const STORED_RE = /^[a-f0-9]{8}\.(jpg|png|webp|gif|heic|heif)$/;
+const STORED_RE = /^[a-f0-9]{8}\.(jpg|png|webp|gif|heic|heif|avif|bmp|tif)$/;
+const RATE_LIMIT_PER_HOUR = Number(process.env.RATE_LIMIT_PER_HOUR || 30);
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const HOUR = 60 * 60 * 1000;
 
@@ -42,6 +44,7 @@ const STATIC = {
   "/form.js": "text/javascript; charset=utf-8",
   "/desk.js": "text/javascript; charset=utf-8",
   "/favicon.svg": "image/svg+xml",
+  "/hh-logo.png": "image/png",
   "/robots.txt": "text/plain; charset=utf-8",
 };
 
@@ -58,7 +61,7 @@ function clientIp(req) {
 function rateLimited(ip) {
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter((time) => now - time < HOUR);
-  if (recent.length >= 30) {
+  if (recent.length >= RATE_LIMIT_PER_HOUR) {
     hits.set(ip, recent);
     return true;
   }
@@ -121,117 +124,122 @@ function contentDisposition(kind, filename) {
   return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-function readInspirationCount(raw) {
-  if (raw === undefined) return null;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  const count = Number(String(value ?? "").trim());
-  if (!Number.isInteger(count) || count < 0) return Number.NaN;
-  return count;
+function rememberField(fields, name, value) {
+  if (fields[name] === undefined) fields[name] = value;
+  else if (Array.isArray(fields[name])) fields[name].push(value);
+  else fields[name] = [fields[name], value];
 }
 
-function parseMultipart(req, tmpDir) {
-  return new Promise((resolve, reject) => {
-    let busboy;
-    try {
-      busboy = Busboy({
-        headers: req.headers,
-        limits: {
-          files: MAX_FILES + 2,
-          // busboy marks a part truncated when it lands exactly on fileSize.
-          // Allow one extra byte so a photo of exactly 10 MB is kept intact.
-          fileSize: MAX_FILE_BYTES + 1,
-          fields: 60,
-          fieldSize: 100_000,
-          parts: 80,
-        },
-      });
-    } catch (error) {
-      error.status = 400;
-      error.publicMessage = "We couldn't read that upload. Please try again.";
-      reject(error);
+async function parseMultipart(req, tmpDir) {
+  let busboy;
+  try {
+    busboy = Busboy({
+      headers: req.headers,
+      defParamCharset: "utf8",
+      limits: {
+        files: MAX_FILES + 1,
+        // busboy marks a part truncated when it lands exactly on fileSize.
+        // Allow one extra byte so a photo of exactly 10 MB is kept intact.
+        fileSize: MAX_FILE_BYTES + 1,
+        fields: 200,
+        fieldSize: 100_000,
+        parts: 250,
+      },
+    });
+  } catch (error) {
+    error.status = 400;
+    error.publicMessage = "We couldn't read that upload. Please try again.";
+    throw error;
+  }
+
+  const fields = {};
+  const files = [];
+  const writes = [];
+  let filesLimited = false;
+  let fieldsLimited = false;
+  let partsLimited = false;
+  let discardedAttachments = 0;
+
+  busboy.on("field", (name, value, info) => {
+    const mime = String(info?.mimeType || "").toLowerCase();
+    // An empty or missing filename makes busboy emit a file part as a field
+    // whenever its Content-Type is not application/octet-stream. Never keep
+    // that payload — it is a photo that would otherwise be saved as images: 0.
+    if (name === "inspiration" || (mime.startsWith("image/") && mime !== "image/svg+xml")) {
+      discardedAttachments += 1;
       return;
     }
-
-    const fields = {};
-    const files = [];
-    let pending = 0;
-    let finished = false;
-    let settled = false;
-    let filesLimited = false;
-    let partsLimited = false;
-    let fieldsLimited = false;
-    let malformedInspiration = 0;
-
-    const fail = (error) => {
-      if (settled) return;
-      settled = true;
-      reject(error);
-    };
-    const done = () => {
-      if (settled || !finished || pending > 0) return;
-      settled = true;
-      resolve({ fields, files, filesLimited, partsLimited, fieldsLimited, malformedInspiration });
-    };
-
-    busboy.on("field", (name, value) => {
-      // A file part with an empty filename is parsed as a text field unless
-      // its Content-Type is application/octet-stream. Keep it out of the
-      // saved fields and refuse the submission instead of dropping the photo.
-      if (name === "inspiration") {
-        malformedInspiration += 1;
-        return;
-      }
-      if (fields[name] === undefined) fields[name] = value;
-      else if (Array.isArray(fields[name])) fields[name].push(value);
-      else fields[name] = [fields[name], value];
-    });
-
-    busboy.on("file", (name, stream, info) => {
-      pending += 1;
-      const dest = path.join(tmpDir, crypto.randomBytes(8).toString("hex"));
-      const output = fs.createWriteStream(dest);
-      let truncated = false;
-      stream.on("limit", () => {
-        truncated = true;
-      });
-      stream.pipe(output);
-      output.on("finish", () => {
-        files.push({
-          field: name,
-          filename: info.filename,
-          mime: info.mimeType,
-          path: dest,
-          size: fs.existsSync(dest) ? fs.statSync(dest).size : 0,
-          truncated,
-        });
-        pending -= 1;
-        done();
-      });
-      output.on("error", fail);
-      stream.on("error", fail);
-    });
-
-    busboy.on("filesLimit", () => {
-      filesLimited = true;
-    });
-    busboy.on("partsLimit", () => {
-      partsLimited = true;
-    });
-    busboy.on("fieldsLimit", () => {
-      fieldsLimited = true;
-    });
-    busboy.on("error", (error) => {
-      error.status = 400;
-      error.publicMessage = "We couldn't read that upload. Please try again.";
-      fail(error);
-    });
-    busboy.on("finish", () => {
-      finished = true;
-      done();
-    });
-    req.on("error", fail);
-    req.pipe(busboy);
+    rememberField(fields, name, value);
   });
+
+  busboy.on("file", (name, stream, info) => {
+    const dest = path.join(tmpDir, crypto.randomBytes(8).toString("hex"));
+    const output = fs.createWriteStream(dest);
+    const record = {
+      field: name,
+      filename: typeof info.filename === "string" ? info.filename : "",
+      mime: info.mimeType,
+      path: dest,
+      size: 0,
+      truncated: false,
+    };
+    files.push(record);
+    let truncated = false;
+    stream.on("limit", () => {
+      truncated = true;
+    });
+    writes.push(
+      pipeline(stream, output)
+        .then(() => {
+          record.size = fs.statSync(dest).size;
+          record.truncated = truncated || Boolean(stream.truncated);
+        })
+        .catch((error) => {
+          record.error = error;
+        }),
+    );
+  });
+
+  busboy.on("filesLimit", () => {
+    filesLimited = true;
+  });
+  busboy.on("fieldsLimit", () => {
+    fieldsLimited = true;
+  });
+  busboy.on("partsLimit", () => {
+    partsLimited = true;
+  });
+  busboy.on("error", (error) => {
+    error.status = 400;
+    error.publicMessage = "We couldn't read that upload. Please try again.";
+  });
+
+  let parseError = null;
+  try {
+    await pipeline(req, busboy);
+  } catch (error) {
+    parseError = error;
+  }
+  await Promise.all(writes);
+  const writeError = files.find((file) => file.error)?.error;
+  const failure = parseError || writeError;
+  if (failure) {
+    if (!failure.status) failure.status = 400;
+    if (!failure.publicMessage) failure.publicMessage = "We couldn't read that upload. Please try again.";
+    throw failure;
+  }
+
+  return { fields, files, filesLimited, fieldsLimited, partsLimited, discardedAttachments };
+}
+
+function photoCount(raw) {
+  if (raw === undefined || raw === null) return null;
+  const value = String(Array.isArray(raw) ? raw[0] : raw).trim();
+  if (!value) return null;
+  if (!/^\d+$/.test(value)) return -1;
+  const count = Number(value);
+  if (count > MAX_FILES) return -1;
+  return count;
 }
 
 async function createSubmission(req, res) {
@@ -266,7 +274,7 @@ async function createSubmission(req, res) {
     if (parsed.partsLimited || parsed.fieldsLimited) {
       sendJson(req, res, 400, {
         ok: false,
-        error: "We couldn't read the whole form. Please try again.",
+        error: "We couldn't read everything in that upload. Please try again with up to 10 photos.",
       });
       return;
     }
@@ -277,25 +285,14 @@ async function createSubmission(req, res) {
 
     const { errors, value } = validateSubmission(parsed.fields);
     const uploads = parsed.files.filter((file) => file.field === "inspiration");
+    const expectedCount = photoCount(parsed.fields.inspirationCount);
     if (parsed.files.some((file) => file.field !== "inspiration") || parsed.filesLimited || uploads.length > MAX_FILES) {
       errors.inspiration = "You can attach up to 10 inspiration photos.";
-    }
-
-    const expectedCount = readInspirationCount(parsed.fields.inspirationCount);
-    const countMismatch = expectedCount !== null && expectedCount !== uploads.length;
-    const attachmentFailed = parsed.malformedInspiration > 0 || countMismatch;
-    if (attachmentFailed) {
+    } else if (parsed.discardedAttachments > 0) {
       errors.inspiration =
-        "A photo didn't come through. Please refresh the page, add the photo again, and resend.";
-      console.log(
-        JSON.stringify({
-          event: "submission.rejected",
-          reason: "inspiration",
-          malformed: parsed.malformedInspiration,
-          received: uploads.length,
-          expected: Number.isInteger(expectedCount) ? expectedCount : null,
-        }),
-      );
+        "A photo didn't come through because its file name was missing. Please choose the photo again.";
+    } else if (expectedCount !== null && expectedCount !== uploads.length) {
+      errors.inspiration = "A photo didn't come through. Please attach it again and resend.";
     }
 
     const accepted = [];
@@ -311,8 +308,8 @@ async function createSubmission(req, res) {
           break;
         }
         const mime = sniffImage(readHeader(file.path));
-        if (!mime) {
-          errors.inspiration = `${label} needs to be a JPG, PNG, WebP, GIF, or HEIC photo.`;
+        if (!mime || !extensionFor(mime)) {
+          errors.inspiration = `${label} needs to be a JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF photo.`;
           break;
         }
         accepted.push({ ...file, mime, originalName: label });
@@ -320,6 +317,17 @@ async function createSubmission(req, res) {
     }
 
     if (Object.keys(errors).length) {
+      if (errors.inspiration) {
+        console.log(
+          JSON.stringify({
+            event: "submission.photos_rejected",
+            files: uploads.length,
+            discarded: parsed.discardedAttachments,
+            expected: expectedCount,
+            limited: Boolean(parsed.filesLimited),
+          }),
+        );
+      }
       sendJson(req, res, 400, { ok: false, errors });
       return;
     }
@@ -473,7 +481,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/health" && read) {
-      sendJson(req, res, 200, { ok: true, service: "hh-christmas-gift-intake" });
+      sendJson(req, res, 200, { ok: true, service: "hh-gift-intake" });
       return;
     }
 

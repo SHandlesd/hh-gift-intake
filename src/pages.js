@@ -33,11 +33,8 @@ function shell({ title, body, robots = true }) {
   <header class="top">
     <div class="wrap top-inner">
       <div class="brand">
-        <span class="crest" aria-hidden="true">H&amp;H</span>
-        <span class="brand-text">
-          <span class="brand-name">H &amp; H Emporium &amp; Designs</span>
-          <span class="brand-sub">Studio desk</span>
-        </span>
+        <img class="logo" src="/hh-logo.png" alt="H &amp; H Emporium &amp; Designs">
+        <span class="brand-sub">Studio desk</span>
       </div>
       <a class="text-link" href="/">View the public form</a>
     </div>
@@ -88,6 +85,7 @@ function telLink(phone) {
 
 function chips(inquiry) {
   const items = [];
+  if (inquiry.christmasRush) items.push(`<span class="chip chip-rush">Christmas Rush</span>`);
   for (const label of inquiry.request.giftTypeLabels.slice(0, 3)) items.push(`<span class="chip">${escapeHtml(label)}</span>`);
   const extra = inquiry.request.giftTypeLabels.length - 3;
   if (extra > 0) items.push(`<span class="chip">+${extra} more</span>`);
@@ -106,14 +104,23 @@ function chips(inquiry) {
   return items.join("");
 }
 
+function stillLabel(mime) {
+  const type = String(mime || "").toLowerCase();
+  if (type.includes("heic")) return "HEIC";
+  if (type.includes("heif")) return "HEIF";
+  if (type.includes("tiff")) return "TIFF";
+  return "";
+}
+
 function photoRow(inquiry) {
   if (!inquiry.images.length) return `<p class="fine-print">No inspiration photos</p>`;
   const shown = inquiry.images.slice(0, 6);
   const extra = inquiry.images.length - shown.length;
   const thumbs = shown
     .map((image) => {
-      if (!image.mimeType.startsWith("image/") || image.mimeType.includes("heic") || image.mimeType.includes("heif")) {
-        return `<a class="file-pill" href="${escapeHtml(image.downloadUrl)}">HEIC</a>`;
+      const label = stillLabel(image.mimeType);
+      if (label || !String(image.mimeType || "").toLowerCase().startsWith("image/")) {
+        return `<a class="file-pill" href="${escapeHtml(image.downloadUrl)}">${label || "FILE"}</a>`;
       }
       return `<a href="${escapeHtml(image.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(`Inspiration photo: ${image.fileName}`)}"></a>`;
     })
@@ -122,7 +129,7 @@ function photoRow(inquiry) {
 }
 
 function embedSnippet(origin) {
-  return `<iframe id="hh-gift-form" title="Christmas custom gift request — H & H Emporium & Designs" src="${origin}/" style="width:100%;border:0;min-height:960px;background:#f3eee4"></iframe>
+  return `<iframe id="hh-gift-form" title="Custom gift request — H & H Emporium & Designs" src="${origin}/" style="width:100%;border:0;min-height:960px;background:#f3eee4"></iframe>
 <script>
   window.addEventListener("message", function (event) {
     if (event.origin !== ${JSON.stringify(origin)}) return;
@@ -139,7 +146,7 @@ function sharePanel(origin, open) {
   return `<details class="share" ${open ? "open" : ""}>
     <summary>Email the link, or embed it on handhemporium.com</summary>
     <div class="share-body">
-      <p>Send the direct link in an email or text. The form can also sit inside an HTML section on <a href="https://handhemporium.com">handhemporium.com</a>. It is allowed to be framed. The “Back to handhemporium.com” link shows when someone opens the form on its own, and hides when the form is inside an iframe.</p>
+      <p>Send the direct link by email. The form can also sit inside an HTML section on <a href="https://handhemporium.com">handhemporium.com</a>. It is allowed to be framed. The “Back to handhemporium.com” link shows when someone opens the form on its own, and hides when the form is inside an iframe.</p>
       <label for="form-link">Shareable link</label>
       <div class="copy-row">
         <input id="form-link" readonly value="${escapeHtml(`${origin}/`)}">
@@ -179,16 +186,16 @@ export function renderListPage(inquiries, origin) {
         .join("")
     : `<div class="empty">
         <h2>The bench is clear.</h2>
-        <p>When a Christmas prospect sends the form, the request will land here — the words, the budget, the deadline, and the inspiration photos.</p>
+        <p>When someone sends the form, the request will land here — the words, the budget, the deadline, and the inspiration photos.</p>
       </div>`;
 
   return shell({
     title: "Gift inquiries · H & H Emporium & Designs",
     body: `<div class="desk-head">
         <div>
-          <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Christmas custom orders</p>
+          <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Custom gift orders</p>
           <h1>Gift inquiries</h1>
-          <p class="lede">Everything prospects send, including inspiration photos you can open or download.</p>
+          <p class="lede">Everything prospects send, including inspiration photos you can open or download. Christmas Rush orders are badged so holiday timing is easy to see.</p>
         </div>
         <p class="count">${escapeHtml(countLabel)}</p>
       </div>
@@ -201,9 +208,9 @@ function gallery(inquiry) {
   if (!inquiry.images.length) return `<p class="fine-print">No inspiration photos were attached.</p>`;
   return `<div class="gallery">${inquiry.images
     .map((image) => {
-      const heic = image.mimeType.includes("heic") || image.mimeType.includes("heif");
-      const visual = heic
-        ? `<div class="file-badge">HEIC</div>`
+      const label = stillLabel(image.mimeType);
+      const visual = label
+        ? `<div class="file-badge">${label}</div>`
         : `<a href="${escapeHtml(image.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(`Inspiration photo: ${image.fileName}`)}"></a>`;
       return `<figure>${visual}<figcaption><span>${escapeHtml(image.fileName)}</span><span>${formatBytes(image.size)}</span><a href="${escapeHtml(image.downloadUrl)}">Download</a></figcaption></figure>`;
     })
@@ -227,6 +234,7 @@ export function renderDetailPage(inquiry) {
       <div class="desk-head">
         <div>
           <p class="ref">${escapeHtml(inquiry.reference)}</p>
+          ${inquiry.christmasRush ? `<p class="badge-row"><span class="chip chip-rush">Christmas Rush</span></p>` : ""}
           <h1>${escapeHtml(inquiry.contact.name)}</h1>
           <p class="lede"><time datetime="${escapeHtml(inquiry.submittedAt)}">${escapeHtml(inquiry.submittedAt)}</time></p>
         </div>
@@ -241,6 +249,7 @@ export function renderDetailPage(inquiry) {
         </dl>
         <h2>The gift</h2>
         <dl class="facts">
+          ${fact("Christmas Rush", inquiry.christmasRush ? "Yes — holiday rush order" : "No")}
           ${fact("Looking for", `${gifts}${other}`, { wide: true })}
           ${fact("Recipient & occasion", inquiry.request.recipientNotes, { wide: true })}
           ${fact("Personalization", inquiry.request.personalization, { wide: true })}
