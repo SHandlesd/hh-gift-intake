@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { sniffImage } from "../src/files.js";
+import { MAX_FILE_BYTES, sniffImage } from "../src/files.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const jpeg = Buffer.from([
@@ -231,6 +231,22 @@ test("rejects pdf, text renamed as jpg, empty files, and files over 10 MB withou
     assert.match(data.errors.inspiration, /photo|empty|10 MB/i, name);
   }
   assert.equal(await submissionCount(), beforeCount);
+});
+
+test("keeps a photo of exactly 10 MB", { timeout: 20000 }, async () => {
+  const exact = Buffer.alloc(MAX_FILE_BYTES);
+  jpeg.copy(exact);
+  const { status, data } = await postMultipart([
+    ...textParts(fields({ inspirationCount: "1" })),
+    {
+      headers: 'Content-Disposition: form-data; name="inspiration"; filename="exact.jpg"\r\nContent-Type: image/jpeg',
+      body: exact,
+    },
+  ]);
+  assert.equal(status, 201, JSON.stringify(data));
+  assert.equal(data.inquiry.images.length, 1);
+  assert.equal(data.inquiry.images[0].size, MAX_FILE_BYTES);
+  assert.equal(data.inquiry.images[0].mimeType, "image/jpeg");
 });
 
 test("does not keep a valid photo when another attached photo fails", async () => {

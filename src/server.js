@@ -138,7 +138,9 @@ async function parseMultipart(req, tmpDir) {
       defParamCharset: "utf8",
       limits: {
         files: MAX_FILES + 1,
-        fileSize: MAX_FILE_BYTES,
+        // busboy marks a part truncated when it lands exactly on fileSize.
+        // Allow one extra byte so a photo of exactly 10 MB is kept intact.
+        fileSize: MAX_FILE_BYTES + 1,
         fields: 200,
         fieldSize: 100_000,
         parts: 250,
@@ -297,7 +299,7 @@ async function createSubmission(req, res) {
     if (!errors.inspiration) {
       for (const file of uploads) {
         const label = cleanOriginalName(file.filename);
-        if (file.truncated) {
+        if (file.truncated || file.size > MAX_FILE_BYTES) {
           errors.inspiration = `${label} is over 10 MB. Please choose a smaller photo.`;
           break;
         }
