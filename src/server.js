@@ -6,12 +6,22 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import Busboy from "busboy";
 import { fillFormTemplate } from "./catalog.js";
+import { parsePromo, parseReferralInput } from "./discounts.js";
 import {
+  deleteReferral,
+  getPromo,
+  getReferral,
   getImageRecord,
   getSubmissionByReference,
+  incrementReferralUse,
   insertSubmission,
+  listReferrals,
   listSubmissions,
   openDatabase,
+  resolveReferral,
+  saveReferral,
+  setPromo,
+  setReferralActive,
 } from "./db.js";
 import {
   MAX_FILE_BYTES,
@@ -53,6 +63,8 @@ const STATIC = {
 const MODULES = {
   "/modules/pricing.js": path.join(root, "src", "pricing.js"),
   "/modules/tumbler.js": path.join(root, "src", "tumbler.js"),
+  "/modules/estimates.js": path.join(root, "src", "estimates.js"),
+  "/modules/colors.js": path.join(root, "src", "colors.js"),
 };
 
 const hits = new Map();
@@ -117,6 +129,29 @@ function sendHtml(req, res, status, html, headers = {}) {
 
 function discard(req) {
   req.resume();
+}
+
+async function readJson(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 100_000) {
+      const error = new Error("too big");
+      error.status = 413;
+      error.publicMessage = "That update is too large.";
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  } catch {
+    const error = new Error("bad json");
+    error.status = 400;
+    error.publicMessage = "We couldn't read that update.";
+    throw error;
+  }
 }
 
 function makeReference() {
@@ -288,7 +323,12 @@ async function createSubmission(req, res) {
       return;
     }
 
-    const { errors, value } = validateSubmission(parsed.fields);
+    const resolved = resolveReferral(db, parsed.fields.referralCode);
+    const { errors, value } = validateSubmission(parsed.fields, {
+      promo: getPromo(db),
+      referral: resolved.referral,
+      referralError: resolved.error,
+    });
     const uploads = parsed.files.filter((file) => file.field === "inspiration");
     const expectedCount = photoCount(parsed.fields.inspirationCount);
     if (parsed.files.some((file) => file.field !== "inspiration") || parsed.filesLimited || uploads.length > MAX_FILES) {
@@ -373,6 +413,7 @@ async function createSubmission(req, res) {
         payload: value,
         images,
       });
+      if (value.discount?.referral?.code) incrementReferralUse(db, value.discount.referral.code);
     } catch (error) {
       fs.rmSync(folder, { recursive: true, force: true });
       throw error;
@@ -474,7 +515,13 @@ const server = http.createServer(async (req, res) => {
 
     if ((pathname === "/submissions" || pathname === "/submissions/") && read) {
       const inquiries = listSubmissions(db).map((record) => toInquiry(record, originOf(req), { internal: true }));
-      sendHtml(req, res, 200, renderListPage(inquiries, originOf(req)), { "X-Robots-Tag": "noindex" });
+      sendHtml(
+        req,
+        res,
+        200,
+        renderListPage(inquiries, originOf(req), { promo: getPromo(db), codes: listReferrals(db) }),
+        { "X-Robots-Tag": "noindex" },
+      );
       return;
     }
 
@@ -526,6 +573,98 @@ const server = http.createServer(async (req, res) => {
         { ok: true, submission: toInquiry(record, originOf(req), { internal: true }) },
         { "X-Robots-Tag": "noindex" },
       );
+      return;
+    }
+
+    if (pathname === "/api/discounts/public" && read) {
+      const promo = getPromo(db);
+      sendJson(req, res, 200, {
+        ok: true,
+        promo: promo.enabled ? promo : { enabled: false, percent: 0, label: "" },
+      });
+      return;
+    }
+
+    if (pathname === "/api/discounts/validate" && read) {
+      const resolved = resolveReferral(db, url.searchParams.get("code"));
+      if (resolved.empty || resolved.error) {
+        sendJson(req, res, 200, { ok: false, error: resolved.error || "Enter a code." });
+        return;
+      }
+      sendJson(req, res, 200, {
+        ok: true,
+        code: resolved.referral.code,
+        percent: resolved.referral.percent,
+        note: resolved.referral.note,
+      });
+      return;
+    }
+
+    if (pathname === "/api/discounts" && read) {
+      sendJson(
+        req,
+        res,
+        200,
+        { ok: true, promo: getPromo(db), codes: listReferrals(db) },
+        { "X-Robots-Tag": "noindex" },
+      );
+      return;
+    }
+
+    if (pathname === "/api/discounts/promo" && method === "POST") {
+      const body = await readJson(req);
+      const parsed = parsePromo(body);
+      if (parsed.error) {
+        sendJson(req, res, 400, { ok: false, error: parsed.error });
+        return;
+      }
+      sendJson(req, res, 200, { ok: true, promo: setPromo(db, parsed.promo) }, { "X-Robots-Tag": "noindex" });
+      return;
+    }
+
+    if (pathname === "/api/discounts/codes" && method === "POST") {
+      const body = await readJson(req);
+      const parsed = parseReferralInput(body);
+      if (parsed.error) {
+        sendJson(req, res, 400, { ok: false, error: parsed.error });
+        return;
+      }
+      const saved = saveReferral(db, parsed.referral);
+      sendJson(req, res, 200, { ok: true, code: saved, codes: listReferrals(db) }, { "X-Robots-Tag": "noindex" });
+      return;
+    }
+
+    const codeAction = /^\/api\/discounts\/codes\/([A-Za-z0-9]{2,20})$/.exec(pathname);
+    if (codeAction && method === "POST") {
+      const body = await readJson(req);
+      const current = getReferral(db, codeAction[1]);
+      if (!current) {
+        sendJson(req, res, 404, { ok: false, error: "That code was not found." }, { "X-Robots-Tag": "noindex" });
+        return;
+      }
+      if (Object.hasOwn(body, "active") && Object.keys(body).length === 1) {
+        const updated = setReferralActive(db, current.code, Boolean(body.active));
+        sendJson(req, res, 200, { ok: true, code: updated, codes: listReferrals(db) }, { "X-Robots-Tag": "noindex" });
+        return;
+      }
+      const parsed = parseReferralInput({ ...current, singleUse: current.singleUse, ...body, code: current.code });
+      if (parsed.error) {
+        sendJson(req, res, 400, { ok: false, error: parsed.error });
+        return;
+      }
+      const saved = saveReferral(db, parsed.referral);
+      sendJson(req, res, 200, { ok: true, code: saved, codes: listReferrals(db) }, { "X-Robots-Tag": "noindex" });
+      return;
+    }
+
+    if (codeAction && method === "DELETE") {
+      discard(req);
+      const removed = deleteReferral(db, codeAction[1]);
+      if (!removed) {
+        sendJson(req, res, 404, { ok: false, error: "That code was not found." }, { "X-Robots-Tag": "noindex" });
+        return;
+      }
+      sendJson(req, res, 200, { ok: true, codes: listReferrals(db) }, { "X-Robots-Tag": "noindex" });
       return;
     }
 

@@ -277,15 +277,26 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
   try {
     const catalog = await evaluate(`(() => {
       const text = document.body.innerText;
-      return [
+      const source = document.body.textContent;
+      const visible = [
         "What we customize",
+        "Browse the price list",
         "Vinyl Banners",
-        "Custom Tumblers & Drinkware",
         "Hats & Headwear",
+        "Custom Socks",
         "Journals & Bookmarks",
-        "Laser Engraving & 3D Printing",
+        "3D, Laser & Vinyl Banners",
         "Nothing goes into production",
-      ].every((label) => text.includes(label)) && !text.includes("Custom apparel & totes") ? "catalog" : text.slice(0, 200);
+      ].every((label) => text.includes(label));
+      const catalogText = [
+        "Custom Tumblers & Drinkware",
+        "3D Design & Printing",
+        "Laser Engraving",
+        "Bookmarks",
+        "Closest available",
+        "Heather Gray",
+      ].every((label) => source.includes(label));
+      return visible && catalogText && !text.includes("Custom apparel & totes") ? "catalog" : text.slice(0, 200);
     })()`);
     assert.equal(catalog, "catalog");
     assert.equal(await evaluate("document.getElementById('tumbler-calc').hidden"), true);

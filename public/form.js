@@ -1,3 +1,16 @@
+import {
+  composeEstimate,
+  quoteApparelLine,
+  quoteBookmarks,
+  quoteHats,
+  quoteJournals,
+  quoteSocks,
+  quoteTotes,
+  tumblerLine,
+} from "/modules/estimates.js";
+import { ADULT_GARMENTS, YOUTH_GARMENTS } from "/modules/pricing.js";
+import { quoteTumbler } from "/modules/tumbler.js";
+
 const PAGE_TITLE = "Custom Gift Intake · H & H Emporium & Designs";
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -52,6 +65,12 @@ const pathChoice = document.getElementById("path-choice");
 const thanks = document.getElementById("thanks");
 const state = { files: [], failures: [] };
 let tumblerManual = false;
+let promoState = { enabled: false, percent: 0, label: "" };
+let referralState = null;
+let referralError = "";
+let referralPending = false;
+let referralSerial = 0;
+let referralTimer = 0;
 let preparingPhotos = 0;
 let photoSerial = 0;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -150,7 +169,14 @@ function syncConditional() {
   setShown(document.getElementById("apparel-notes"), gifts.includes("apparel"));
   setShown(document.getElementById("hat-notes"), gifts.includes("hats"));
   setShown(document.getElementById("banner-notes"), gifts.includes("vinyl"));
+  for (const product of ["apparel", "socks", "hats", "journals", "bookmarks", "totes", "keepsakes", "printing", "engraving", "vinyl"]) {
+    setShown(document.getElementById(`product-${product}`), gifts.includes(product));
+  }
+  syncApparelGarments();
+  syncApparelName();
+  updateGiftTabs();
   updateTumblerQuote();
+  updateRunningEstimate();
   setShown(
     document.getElementById("theme-other"),
     document.querySelector('input[name="theme"]:checked')?.value === "custom",
@@ -531,6 +557,19 @@ function validateLocal() {
       errors.tumblerQuantity = "Please enter how many tumblers you need.";
     }
   }
+  const quantityChecks = [
+    ["apparel", "apparelQuantity", "Please enter how many pieces you need."],
+    ["socks", "socksQuantity", "Please enter how many pairs you need."],
+    ["hats", "hatsQuantity", "Please enter how many hats you need."],
+    ["totes", "totesQuantity", "Please enter how many totes you need."],
+    ["journals", "journalsQuantity", "Please enter how many journals you need."],
+    ["bookmarks", "bookmarksQuantity", "Please enter how many bookmarks you need."],
+  ];
+  for (const [product, id, message] of quantityChecks) {
+    if (gifts.includes(product) && liveQuantity(id) === null) errors[id] = message;
+  }
+  if (referralPending) errors.referralCode = "Still checking that code. Please try again in a moment.";
+  else if (referralError) errors.referralCode = referralError;
   if (state.failures.length) errors.inspiration = state.failures[0];
   return errors;
 }
@@ -593,6 +632,31 @@ function showThanks(data) {
   } else {
     tumblerBox.hidden = true;
   }
+  const estimateBox = document.getElementById("thanks-estimate");
+  if (estimateBox) {
+    estimateBox.replaceChildren();
+    if (inquiry?.estimate && (inquiry.estimate.lines?.length || inquiry.estimate.quoteOnly?.length)) {
+      estimateBox.hidden = false;
+      const title = document.createElement("h3");
+      title.textContent = "Running estimate";
+      const total = document.createElement("p");
+      total.className = "estimate-total";
+      total.textContent = inquiry.estimate.totalLabel;
+      const note = document.createElement("p");
+      note.className = "hint";
+      note.textContent = [
+        inquiry.estimate.disclaimer,
+        inquiry.estimate.promo ? `${inquiry.estimate.promo.label} (${inquiry.estimate.promo.percent}% off)` : "",
+        inquiry.estimate.referral ? `${inquiry.estimate.referral.code} (${inquiry.estimate.referral.percent}% off)` : "",
+        inquiry.estimate.groupNote,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      estimateBox.append(title, total, note);
+    } else {
+      estimateBox.hidden = true;
+    }
+  }
   const warning = document.getElementById("thanks-warning");
   const saved = inquiry?.images?.length ?? 0;
   if (state.files.length !== saved) {
@@ -619,6 +683,10 @@ form.addEventListener("change", (event) => {
     name.startsWith("tumbler")
   ) {
     syncConditional();
+  } else {
+    if (name === "apparelCategory") syncApparelGarments();
+    if (event.target.id === "apparelNameToggle") syncApparelName();
+    updateRunningEstimate();
   }
   if (name) clearFieldError(name === "giftTypes" ? "giftTypes" : name);
 });
@@ -636,6 +704,43 @@ document.getElementById("tumblerQuantity")?.addEventListener("input", () => {
   updateTumblerQuote();
   clearFieldError("tumblerQuantity");
   reportFrameHeight();
+});
+
+form.addEventListener("input", (event) => {
+  const name = event.target.name || "";
+  if (name === "referralCode") return;
+  if (
+    name.endsWith("Quantity") ||
+    name.endsWith("Personalization") ||
+    name === "apparelName" ||
+    name === "tumblerQuantity"
+  ) {
+    updateRunningEstimate();
+  }
+});
+
+document.getElementById("referralCode")?.addEventListener("input", () => {
+  window.clearTimeout(referralTimer);
+  referralTimer = window.setTimeout(() => {
+    validateReferral();
+  }, 250);
+});
+
+document.getElementById("gift-tabs")?.addEventListener("click", (event) => {
+  const tab = event.target.closest("[data-gift-tab]");
+  if (!tab) return;
+  showGiftTab(tab.dataset.giftTab);
+});
+
+document.getElementById("gift-tabs")?.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  const tabs = [...document.querySelectorAll("[data-gift-tab]")];
+  const index = tabs.indexOf(document.activeElement);
+  if (index < 0) return;
+  event.preventDefault();
+  const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+  tabs[next].focus();
+  showGiftTab(tabs[next].dataset.giftTab);
 });
 
 form.addEventListener("submit", async (event) => {
@@ -681,6 +786,11 @@ form.addEventListener("submit", async (event) => {
 document.getElementById("another").addEventListener("click", () => {
   tumblerManual = false;
   form.reset();
+  referralState = null;
+  referralError = "";
+  referralPending = false;
+  const referralStatus = document.getElementById("referral-status");
+  if (referralStatus) referralStatus.textContent = "";
   for (const item of state.files) {
     if (item.url) URL.revokeObjectURL(item.url);
   }
@@ -756,8 +866,278 @@ if (location.hash === "#inquiry-form") {
   window.addEventListener("load", () => focusInquiryForm());
 }
 
+function liveQuantity(id) {
+  const raw = document.getElementById(id)?.value.trim() ?? "";
+  if (!/^\d{1,4}$/.test(raw)) return null;
+  const quantity = Number(raw);
+  if (quantity < 1 || quantity > 9999) return null;
+  return quantity;
+}
+
+function checkedRadio(name, fallback) {
+  return document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
+}
+
+function showGiftTab(id) {
+  for (const tab of document.querySelectorAll("[data-gift-tab]")) {
+    const on = tab.dataset.giftTab === id;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.tabIndex = on ? 0 : -1;
+  }
+  for (const panel of document.querySelectorAll("[data-gift-panel]")) {
+    panel.hidden = panel.dataset.giftPanel !== id;
+  }
+}
+
+function updateGiftTabs() {
+  const selected = new Set(checkedValues("giftTypes"));
+  let total = 0;
+  for (const tab of document.querySelectorAll("[data-gift-tab]")) {
+    const products = (tab.dataset.products || "").split(/\s+/).filter(Boolean);
+    const count = products.filter((value) => selected.has(value)).length;
+    total += count;
+    const badge = tab.querySelector("[data-tab-count]");
+    if (!badge) continue;
+    badge.hidden = count === 0;
+    badge.textContent = String(count);
+  }
+  const summary = document.getElementById("gift-selected-count");
+  if (!summary) return;
+  summary.hidden = total === 0;
+  summary.textContent = total === 1 ? "1 item selected" : `${total} items selected`;
+}
+
+function syncApparelGarments() {
+  const select = document.getElementById("intake-apparel-garment");
+  if (!select) return;
+  const category = checkedRadio("apparelCategory", "adult");
+  const items = category === "youth" ? YOUTH_GARMENTS : ADULT_GARMENTS;
+  const current = select.value;
+  select.replaceChildren();
+  for (const item of items) {
+    const option = document.createElement("option");
+    option.value = item.value;
+    option.textContent = item.label;
+    select.append(option);
+  }
+  if (items.some((item) => item.value === current)) select.value = current;
+  const hidden = Boolean(document.getElementById("product-apparel")?.hidden);
+  const size = document.getElementById("intake-apparel-size");
+  if (size) size.disabled = hidden || category !== "adult";
+  const sizeField = document.getElementById("intake-apparel-size-field");
+  if (sizeField) sizeField.hidden = category !== "adult";
+  const youthNote = document.getElementById("intake-apparel-youth-note");
+  if (youthNote) youthNote.hidden = category === "adult";
+}
+
+function syncApparelName() {
+  const on = Boolean(document.getElementById("apparelNameToggle")?.checked) && !document.getElementById("product-apparel")?.hidden;
+  const field = document.getElementById("apparel-name-field");
+  const input = document.getElementById("apparelName");
+  if (field) field.hidden = !on;
+  if (input) input.disabled = !on;
+}
+
+function selectedQuoteOnly() {
+  const gifts = checkedValues("giftTypes");
+  return ["printing", "engraving", "vinyl"]
+    .filter((value) => gifts.includes(value))
+    .map((value) => ({
+      product: value,
+      label: document.querySelector(`input[name="giftTypes"][value="${value}"]`)?.closest("label")?.querySelector("strong")?.textContent || value,
+      note: "Custom quote (confirmed by Shelby)",
+    }));
+}
+
+function updateRunningEstimate() {
+  const box = document.getElementById("running-estimate");
+  if (!box) return;
+  const gifts = checkedValues("giftTypes");
+  const lines = [];
+  let incomplete = false;
+  const take = (selected, result) => {
+    if (!selected) return;
+    if (result.ok) lines.push(result.line);
+    else incomplete = true;
+  };
+  take(
+    gifts.includes("apparel"),
+    quoteApparelLine({
+      category: checkedRadio("apparelCategory", "adult"),
+      method: checkedRadio("apparelMethod", "dtf"),
+      garment: document.getElementById("intake-apparel-garment")?.value,
+      size: checkedRadio("apparelCategory", "adult") === "youth" ? undefined : document.getElementById("intake-apparel-size")?.value,
+      quantity: liveQuantity("apparelQuantity") ?? Number.NaN,
+      fullBack: Boolean(document.querySelector('input[name="apparelFullBack"]')?.checked),
+      personalizedName: Boolean(document.getElementById("apparelNameToggle")?.checked && document.getElementById("apparelName")?.value.trim()),
+      customDesign: Boolean(document.querySelector('input[name="apparelDesign"]')?.checked),
+      rush: Boolean(document.querySelector('input[name="apparelRush"]')?.checked),
+    }),
+  );
+  take(
+    gifts.includes("socks"),
+    quoteSocks({
+      size: checkedRadio("socksSize", "adult"),
+      personalization: Boolean(document.getElementById("socksPersonalization")?.value.trim()),
+      quantity: liveQuantity("socksQuantity") ?? Number.NaN,
+    }),
+  );
+  take(
+    gifts.includes("hats"),
+    quoteHats({
+      style: checkedRadio("hatsStyle", "trucker"),
+      patch: Boolean(document.querySelector('input[name="hatsPatch"]')?.checked),
+      quantity: liveQuantity("hatsQuantity") ?? Number.NaN,
+    }),
+  );
+  take(
+    gifts.includes("totes"),
+    quoteTotes({
+      style: checkedRadio("totesStyle", "standard"),
+      personalization: Boolean(document.getElementById("totesPersonalization")?.value.trim()),
+      quantity: liveQuantity("totesQuantity") ?? Number.NaN,
+    }),
+  );
+  take(
+    gifts.includes("journals"),
+    quoteJournals({
+      type: checkedRadio("journalType", "spiral"),
+      size: document.getElementById("journalSize")?.value || "medium",
+      personalization: Boolean(document.getElementById("journalsPersonalization")?.value.trim()),
+      quantity: liveQuantity("journalsQuantity") ?? Number.NaN,
+    }),
+  );
+  take(
+    gifts.includes("bookmarks"),
+    quoteBookmarks({
+      style: checkedRadio("bookmarksStyle", "standard"),
+      personalization: Boolean(document.getElementById("bookmarksPersonalization")?.value.trim()),
+      quantity: liveQuantity("bookmarksQuantity") ?? Number.NaN,
+    }),
+  );
+  const calc = document.getElementById("tumbler-calc");
+  if (calc && !calc.hidden) {
+    const result = quoteTumbler({
+      size: checkedRadio("tumblerSize", "skinny_20"),
+      finish: checkedRadio("tumblerFinish", "sublimation"),
+      glitter: Boolean(document.getElementById("tumblerGlitter")?.checked),
+      rhinestones: checkedRadio("tumblerRhinestones", "none"),
+      monogram: Boolean(document.getElementById("tumblerMonogram")?.checked),
+      quantity: liveQuantity("tumblerQuantity") ?? Number.NaN,
+    });
+    if (result.ok) lines.push(tumblerLine(result.quote));
+    else incomplete = true;
+  }
+  const quoteOnly = selectedQuoteOnly();
+  const priced = lines.length || incomplete || ["apparel", "socks", "hats", "totes", "journals", "bookmarks"].some((value) => gifts.includes(value)) || (calc && !calc.hidden);
+  if (!priced) {
+    box.hidden = true;
+    return;
+  }
+  const estimate = composeEstimate(lines, quoteOnly, {
+    promo: promoState.enabled ? promoState : null,
+    referral: referralState,
+  });
+  const list = document.getElementById("running-lines");
+  list?.replaceChildren();
+  for (const line of estimate?.lines || []) {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = line.label;
+    item.append(name, document.createTextNode(` — ${line.summary} ${line.totalLabel}`));
+    list?.append(item);
+  }
+  const sub = document.getElementById("running-sub");
+  if (sub) {
+    sub.textContent = incomplete
+      ? "Enter a quantity for each selected item."
+      : estimate?.subtotalLabel && estimate.subtotalLabel !== estimate.totalLabel
+        ? `Subtotal ${estimate.subtotalLabel}`
+        : "";
+  }
+  const promo = document.getElementById("running-promo");
+  if (promo) {
+    promo.hidden = incomplete || !estimate?.promo;
+    if (estimate?.promo) promo.textContent = `${estimate.promo.label} (${estimate.promo.percent}% off) −${estimate.promo.amountLabel}`;
+  }
+  const code = document.getElementById("running-code");
+  if (code) {
+    code.hidden = incomplete || !estimate?.referral;
+    if (estimate?.referral) code.textContent = `${estimate.referral.code} (${estimate.referral.percent}% off) −${estimate.referral.amountLabel}`;
+  }
+  const quotes = document.getElementById("running-quotes");
+  if (quotes) {
+    quotes.hidden = !quoteOnly.length;
+    quotes.textContent = quoteOnly.map((item) => `${item.label}: ${item.note}`).join(" · ");
+  }
+  const total = document.getElementById("running-total");
+  if (total) total.textContent = incomplete ? "—" : estimate?.totalLabel || "—";
+  box.hidden = false;
+}
+
+async function loadPromo() {
+  try {
+    const response = await fetch("/api/discounts/public", { headers: { Accept: "application/json" } });
+    const data = await response.json();
+    if (data?.promo?.enabled) {
+      promoState = data.promo;
+      const banner = document.getElementById("promo-banner");
+      if (banner) {
+        banner.hidden = false;
+        const name = data.promo.label || "Current special";
+        banner.textContent = `${name}: ${data.promo.percent}% off estimates. Estimate only — final quote confirmed by Shelby.`;
+      }
+    }
+  } catch {
+    /* The estimate still works without the banner. */
+  }
+  updateRunningEstimate();
+}
+
+async function validateReferral() {
+  const input = document.getElementById("referralCode");
+  const status = document.getElementById("referral-status");
+  const code = input?.value.trim() || "";
+  const serial = ++referralSerial;
+  if (!code) {
+    referralState = null;
+    referralError = "";
+    referralPending = false;
+    if (status) status.textContent = "";
+    updateRunningEstimate();
+    return;
+  }
+  referralPending = true;
+  try {
+    const response = await fetch(`/api/discounts/validate?code=${encodeURIComponent(code)}`, {
+      headers: { Accept: "application/json" },
+    });
+    const data = await response.json();
+    if (serial !== referralSerial) return;
+    if (data?.ok) {
+      referralState = { code: data.code, percent: data.percent, note: data.note || "" };
+      referralError = "";
+      if (status) status.textContent = `${data.code} applied — ${data.percent}% off your estimate.`;
+    } else {
+      referralState = null;
+      referralError = data?.error || "That code isn't active.";
+      if (status) status.textContent = referralError;
+    }
+  } catch {
+    if (serial !== referralSerial) return;
+    referralState = null;
+    referralError = "We couldn't check that code just now.";
+    if (status) status.textContent = referralError;
+  }
+  if (serial === referralSerial) {
+    referralPending = false;
+    updateRunningEstimate();
+  }
+}
+
 syncConditional();
 renderThumbs();
+loadPromo();
 watchDate("receiveBy", "receiveBy-hint");
 watchDate("eventDate", "eventDate-hint");
 

@@ -114,9 +114,11 @@ export const TUMBLER_SECTION = {
   note: "These prices match the 20 oz skinny tumbler calculator on the intake form. Other sizes can be custom sourced.",
 };
 
+export const QUOTE_ONLY_NOTE = "Custom quote (confirmed by Shelby)";
+
 export const SERVICE_SECTION = {
   title: "7. 3D Design, Laser Design & Vinyl Banners",
-  note: "Custom quote.",
+  note: "Custom quote (confirmed by Shelby). These pieces are not priced from a calculator.",
 };
 
 export const CUSTOM_SERVICES = [
@@ -135,7 +137,10 @@ export const CUSTOM_SERVICES = [
 ];
 
 export function formatMoney(amount) {
-  return `$${amount}`;
+  const rounded = Math.round(Number(amount) * 100) / 100;
+  if (!Number.isFinite(rounded)) return "$0";
+  if (Number.isInteger(rounded)) return `$${rounded}`;
+  return `$${rounded.toFixed(2)}`;
 }
 
 export function formatRange(min, max) {

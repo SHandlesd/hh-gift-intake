@@ -70,6 +70,30 @@ function presentTumbler(tumbler) {
     groupNote: tumbler.groupNote || "",
     extraCraftTime: Boolean(tumbler.extraCraftTime),
     craftNote: tumbler.craftNote || "",
+    color: tumbler.color || "",
+    colorLabel: tumbler.colorLabel || "",
+    colorCustom: tumbler.colorCustom || "",
+    colorClosest: Boolean(tumbler.colorClosest),
+  };
+}
+
+function presentEstimate(estimate) {
+  if (!estimate || typeof estimate !== "object") return null;
+  return {
+    estimateOnly: true,
+    disclaimer: estimate.disclaimer || "Estimate only — final quote confirmed by Shelby.",
+    lines: Array.isArray(estimate.lines) ? estimate.lines : [],
+    quoteOnly: Array.isArray(estimate.quoteOnly) ? estimate.quoteOnly : [],
+    subtotalMin: estimate.subtotalMin,
+    subtotalMax: estimate.subtotalMax,
+    subtotalLabel: estimate.subtotalLabel || "",
+    promo: estimate.promo || null,
+    referral: estimate.referral || null,
+    totalMin: estimate.totalMin,
+    totalMax: estimate.totalMax,
+    totalLabel: estimate.totalLabel || "",
+    groupDiscount: Boolean(estimate.groupDiscount),
+    groupNote: estimate.groupNote || "",
   };
 }
 
@@ -145,6 +169,9 @@ export function toInquiry(record, origin, { internal = false } = {}) {
       bannerNotes: details.bannerNotes || "",
     },
     tumbler: presentTumbler(payload.tumbler),
+    products: payload.products && typeof payload.products === "object" ? payload.products : null,
+    estimate: presentEstimate(payload.estimate),
+    discount: payload.discount && typeof payload.discount === "object" ? payload.discount : null,
     images: record.images.map((image) => ({
       fileName: image.original_name,
       storedName: image.stored_name,

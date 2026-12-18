@@ -1,4 +1,12 @@
+import {
+  quoteBookmarks,
+  quoteHats,
+  quoteJournals,
+  quoteSocks,
+  quoteTotes,
+} from "/modules/estimates.js";
 import { ADULT_GARMENTS, GROUP_CALLOUT, YOUTH_GARMENTS, quoteApparel } from "/modules/pricing.js";
+import { quoteTumbler } from "/modules/tumbler.js";
 
 const calc = document.getElementById("apparel-estimate");
 const filter = document.getElementById("adult-filter");
@@ -90,6 +98,87 @@ filter.addEventListener("click", (event) => {
   const label = button.textContent.trim();
   status.textContent = value === "all" ? "Showing all adult apparel methods." : `Showing ${label} adult apparel.`;
 });
+
+function bindQuantityEstimate(rootId, totalId, read) {
+  const root = document.getElementById(rootId);
+  const total = document.getElementById(totalId);
+  if (!root || !total) return;
+  const render = () => {
+    const result = read();
+    total.textContent = result.ok ? result.line.totalLabel : "—";
+  };
+  root.addEventListener("change", render);
+  root.addEventListener("input", render);
+  render();
+}
+
+function quantityValue(id) {
+  const raw = document.getElementById(id)?.value.trim() ?? "";
+  if (!/^\d{1,4}$/.test(raw)) return Number.NaN;
+  return Number(raw);
+}
+
+bindQuantityEstimate("est-socks", "est-socks-total", () =>
+  quoteSocks({
+    size: document.getElementById("est-socks-size").value,
+    personalization: document.getElementById("est-socks-name").checked,
+    quantity: quantityValue("est-socks-qty"),
+  }),
+);
+bindQuantityEstimate("est-hats", "est-hats-total", () =>
+  quoteHats({
+    style: document.getElementById("est-hats-style").value,
+    patch: document.getElementById("est-hats-patch").checked,
+    quantity: quantityValue("est-hats-qty"),
+  }),
+);
+bindQuantityEstimate("est-totes", "est-totes-total", () =>
+  quoteTotes({
+    style: document.getElementById("est-totes-style").value,
+    personalization: document.getElementById("est-totes-name").checked,
+    quantity: quantityValue("est-totes-qty"),
+  }),
+);
+bindQuantityEstimate("est-journals", "est-journals-total", () =>
+  quoteJournals({
+    type: document.getElementById("est-journals-type").value,
+    size: document.getElementById("est-journals-size").value,
+    personalization: document.getElementById("est-journals-name").checked,
+    quantity: quantityValue("est-journals-qty"),
+  }),
+);
+bindQuantityEstimate("est-bookmarks", "est-bookmarks-total", () =>
+  quoteBookmarks({
+    style: document.getElementById("est-bookmarks-style").value,
+    personalization: document.getElementById("est-bookmarks-name").checked,
+    quantity: quantityValue("est-bookmarks-qty"),
+  }),
+);
+
+const tumblerEstimate = document.getElementById("est-tumblers");
+if (tumblerEstimate) {
+  const renderTumbler = () => {
+    const result = quoteTumbler({
+      size: document.getElementById("est-tumbler-size").value,
+      finish: document.getElementById("est-tumbler-finish").value,
+      glitter: document.getElementById("est-tumbler-glitter").checked,
+      rhinestones: document.getElementById("est-tumbler-stones").value,
+      monogram: document.getElementById("est-tumbler-name").checked,
+      quantity: quantityValue("est-tumbler-qty"),
+    });
+    const total = document.getElementById("est-tumblers-total");
+    const note = document.getElementById("est-tumbler-size-note");
+    if (!result.ok) {
+      total.textContent = "—";
+      return;
+    }
+    total.textContent = result.quote.totalLabel;
+    if (note) note.hidden = !result.quote.customSize;
+  };
+  tumblerEstimate.addEventListener("change", renderTumbler);
+  tumblerEstimate.addEventListener("input", renderTumbler);
+  renderTumbler();
+}
 
 syncGarments();
 showQuote();

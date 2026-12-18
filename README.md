@@ -28,7 +28,11 @@ Submissions are stored in SQLite at `data/intake.sqlite`. Photos are stored in `
 
 Preferred contact is email or phone — not texting. The form shows the studio line, [844-979-7283](tel:8449797283), and [info@handhemporium.com](mailto:info@handhemporium.com).
 
-Under “What we customize,” prospects choose **Browse the price list** (`/price-list`) or **Skip pricing — just send in my request for a quote** (the inquiry form). The price list is public, with no login. It lists adult DTF, sublimation, and HTV apparel, infant through youth sizes, add-on fees, 20 oz skinny tumbler prices that match the intake calculator, and custom-quote work for 3D, laser, and vinyl banners. A quick apparel estimate sits on that page. Orders of 12 or more can ask for a group or team discount.
+Under “What we customize,” prospects choose **Browse the price list** (`/price-list`) or **Skip pricing — just send in my request for a quote** (the inquiry form). Products on the form are grouped into tabs (apparel, drinkware, journals and bookmarks, totes and keepsakes, and quote-only 3D, laser, and vinyl). A color swatch chart is used wherever a color is requested. Live estimates cover tumblers, apparel, socks, hats, totes, journals, and bookmarks, and are labeled as estimates until Shelby confirms the quote. 3D printing, laser engraving, and vinyl banners stay custom quote. Orders of 12 or more can ask for a group or team discount.
+
+The price list is public, with no login. It lists adult DTF, sublimation, and HTV apparel, infant through youth sizes, add-on fees, 20 oz skinny tumbler prices that match the intake calculator, care instructions, and custom-quote work for 3D, laser, and vinyl banners.
+
+Studio Desk (`/submissions`) includes **Discounts & Referrals**. A storewide promotional percent and per-customer codes are stored in the same SQLite file as inquiries (`DATA_DIR`). `REF15` (15% off) is created on startup if it is missing. Customers can enter a code on the form; the discount is saved with the inquiry and included in the webhook. The desk also has a copy-ready referral welcome email for [https://hh-gift-intake.onrender.com](https://hh-gift-intake.onrender.com).
 
 ## Webhook
 
@@ -65,6 +69,8 @@ Optional `WEBHOOK_SECRET`:
 ```
 
 Set `PUBLIC_BASE_URL` to the public `https` origin so image links in the payload are absolute.
+
+When the inquiry includes priced products, `inquiry.estimate` carries the line items, any promotional or referral discount, and the estimated total. `inquiry.products` holds the structured options (size, color, personalization). `inquiry.discount` repeats the applied promo and code. Older inquiries simply omit those fields.
 
 ## Embed
 

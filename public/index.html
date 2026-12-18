@@ -42,10 +42,12 @@
         <p>More than apparel — drinkware, gifts, signs, and pieces made just for them.</p>
         <ul class="offer-list">
           <li>Apparel</li>
+          <li>Socks</li>
           <li>Tumblers</li>
           <li>Hats</li>
           <li>Totes</li>
           <li>Journals</li>
+          <li>Bookmarks</li>
           <li>3D Printing</li>
           <li>Laser Engraving</li>
           <li>Vinyl Banners &amp; more</li>
@@ -94,6 +96,7 @@
               <small>For holiday rush orders. Shelby will look at your date first and tell you honestly what she can finish before Christmas.</small>
             </span>
           </label>
+          <p class="promo-banner" id="promo-banner" hidden></p>
           <nav class="steps" aria-label="Form sections">
             <a href="#contact">Contact</a>
             <a href="#gift">The gift</a>
@@ -146,20 +149,38 @@
               <span class="num">02</span>
               <div>
                 <h2 id="gift-title">What are you hoping for?</h2>
-                <p>Choose anything that fits. A few details help her sketch the right piece.</p>
+                <p>Choose anything that fits. You can pick items from more than one tab, and a few details help her sketch the right piece.</p>
               </div>
             </header>
             <fieldset id="field-giftTypes" data-field="giftTypes" tabindex="-1" aria-describedby="giftTypes-error">
               <legend>Gift type <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
-              <div class="choices cols-2"><!--CHOICES:giftTypes--></div>
+              <!--GIFT_TABS-->
               <p class="field-error" id="giftTypes-error" hidden></p>
             </fieldset>
+            <!--PRODUCT_PANELS-->
             <div class="field" id="other-gift" hidden>
               <label for="giftTypeOther">What else do you have in mind?</label>
               <input id="giftTypeOther" name="giftTypeOther" type="text" maxlength="160" aria-describedby="giftTypeOther-error">
               <p class="field-error" id="giftTypeOther-error" hidden></p>
             </div>
             <!--TUMBLER_CALCULATOR-->
+            <div class="field" id="field-referral">
+              <label for="referralCode">Have a referral or promo code?</label>
+              <input id="referralCode" name="referralCode" type="text" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="referral-status referralCode-error">
+              <p class="hint" id="referral-status" aria-live="polite"></p>
+              <p class="field-error" id="referralCode-error" hidden></p>
+            </div>
+            <section class="estimate-card running-estimate" id="running-estimate" hidden aria-live="polite">
+              <p class="estimate-kicker">Running estimate</p>
+              <ul class="running-lines" id="running-lines"></ul>
+              <p class="running-sub" id="running-sub"></p>
+              <p class="running-off" id="running-promo" hidden></p>
+              <p class="running-off" id="running-code" hidden></p>
+              <p class="running-quotes" id="running-quotes" hidden></p>
+              <p class="estimate-total" id="running-total"></p>
+              <p class="hint estimate-disclaimer">Estimate only — final quote confirmed by Shelby.</p>
+              <p class="calc-note" id="running-group">Group and team discounts are available on orders of 12 or more pieces for schools, churches, teams, businesses, and events — reach out for a custom bulk quote.</p>
+            </section>
             <fieldset id="field-designReadiness" data-field="designReadiness" tabindex="-1" aria-describedby="designReadiness-error">
               <legend>Design readiness <span class="optional">optional</span></legend>
               <div class="choices pills"><!--CHOICES:designReadiness--></div>
@@ -330,10 +351,7 @@
               <input id="quantityExact" name="quantityExact" type="number" inputmode="numeric" min="1" max="9999" step="1" aria-describedby="quantityExact-error">
               <p class="field-error" id="quantityExact-error" hidden></p>
             </div>
-            <div class="field">
-              <label for="colors">Preferred colors and palette</label>
-              <input id="colors" name="colors" type="text" maxlength="160" placeholder="Sage, cream, and warm charcoal">
-            </div>
+            <!--PALETTE-->
             <fieldset id="field-theme" data-field="theme" tabindex="-1">
               <legend>Style and theme</legend>
               <div class="choices cols-2"><!--CHOICES:theme--></div>
@@ -384,6 +402,7 @@
         <p class="ref-code" id="ref-code"></p>
         <p id="thanks-warning" class="banner" hidden></p>
         <div class="thanks-tumbler" id="thanks-tumbler" hidden></div>
+        <div class="thanks-estimate" id="thanks-estimate" hidden></div>
         <dl class="facts thanks-facts" id="thanks-facts"></dl>
         <button type="button" class="button-ghost" id="another">Send another request</button>
       </div>
@@ -394,6 +413,6 @@
     <p>H &amp; H Emporium &amp; Designs <span class="shop-contact foot-contact"><a href="tel:8449797283">844-979-7283</a><a href="mailto:info@handhemporium.com">info@handhemporium.com</a></span></p>
     <a class="back-home" href="https://handhemporium.com">Back to handhemporium.com</a>
   </footer>
-  <script src="/form.js" defer></script>
+  <script type="module" src="/form.js"></script>
 </body>
 </html>

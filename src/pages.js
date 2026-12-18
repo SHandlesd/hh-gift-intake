@@ -1,3 +1,4 @@
+import { INTAKE_URL, referralWelcomeEmail } from "./discounts.js";
 import { daysUntil } from "./present.js";
 
 export function escapeHtml(value) {
@@ -40,6 +41,10 @@ function shell({ title, body, robots = true }) {
     </div>
   </header>
   <main class="wrap desk">
+    <nav class="desk-nav" aria-label="Studio desk">
+      <a href="/submissions#discounts">Discounts &amp; Referrals</a>
+      <a href="/submissions#inquiries">Gift inquiries</a>
+    </nav>
     ${body}
   </main>
   <footer class="wrap site-foot">
@@ -94,6 +99,12 @@ function chips(inquiry) {
   if (inquiry.details.quantityLabel) items.push(`<span class="chip">${escapeHtml(inquiry.details.quantityLabel)}</span>`);
   if (inquiry.tumbler?.totalLabel) {
     items.push(`<span class="chip">Tumbler est. ${escapeHtml(inquiry.tumbler.totalLabel)}</span>`);
+  }
+  if (inquiry.estimate?.totalLabel) {
+    items.push(`<span class="chip">Estimate ${escapeHtml(inquiry.estimate.totalLabel)}</span>`);
+  }
+  if (inquiry.estimate?.referral?.code) {
+    items.push(`<span class="chip">${escapeHtml(inquiry.estimate.referral.code)} ${inquiry.estimate.referral.percent}% off</span>`);
   }
   const soonDate = inquiry.delivery.receiveBy || inquiry.details.eventDate;
   const soonLabel = inquiry.delivery.receiveByLabel || inquiry.details.eventDateLabel;
@@ -163,7 +174,107 @@ function sharePanel(origin, open) {
   </details>`;
 }
 
-export function renderListPage(inquiries, origin) {
+function moneyFact(term, label) {
+  return label ? fact(term, label) : "";
+}
+
+function discountsSection(discounts) {
+  const promo = discounts?.promo || { enabled: false, percent: 0, label: "" };
+  const codes = Array.isArray(discounts?.codes) ? discounts.codes : [];
+  const email = referralWelcomeEmail();
+  const codeItems = codes.length
+    ? codes
+        .map((code) => {
+          const state = code.active ? "Active" : "Off";
+          const use = code.singleUse ? "Single-use" : "Reusable";
+          const action = code.active ? "disable" : "enable";
+          const actionLabel = code.active ? "Disable" : "Enable";
+          return `<li class="code-row">
+            <div>
+              <strong>${escapeHtml(code.code)}</strong>
+              <span>${escapeHtml(String(code.percent))}% off</span>
+              <span>${escapeHtml(state)} · ${escapeHtml(use)} · Used ${escapeHtml(String(code.usageCount))}</span>
+              ${code.note ? `<p>${escapeHtml(code.note)}</p>` : ""}
+            </div>
+            <div class="code-actions">
+              <button type="button" class="button-ghost" data-code-action="${action}" data-code="${escapeHtml(code.code)}">${actionLabel}</button>
+              <button type="button" class="button-ghost" data-code-action="delete" data-code="${escapeHtml(code.code)}">Delete</button>
+            </div>
+          </li>`;
+        })
+        .join("")
+    : `<li class="fine-print">No referral codes yet. REF15 is added automatically the next time the studio starts if it is missing.</li>`;
+
+  return `<section class="discount-card" id="discounts" aria-labelledby="discounts-title">
+      <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Studio desk</p>
+      <h2 id="discounts-title">Discounts &amp; Referrals</h2>
+      <p>Turn on a storewide promotional discount, or manage per-customer referral codes. Both apply to live estimates on the intake form and are saved with the request.</p>
+      <form id="promo-form" class="discount-form">
+        <h3>Promotional discount</h3>
+        <label class="choice">
+          <input type="checkbox" id="promo-enabled" name="enabled"${promo.enabled ? " checked" : ""}>
+          <span><strong>Enable storewide promotional discount</strong><small>Shows a banner on the intake form and takes the percent off estimates.</small></span>
+        </label>
+        <div class="pair">
+          <div class="field">
+            <label for="promo-percent">Percent off</label>
+            <input class="price-select" id="promo-percent" name="percent" type="number" inputmode="numeric" min="1" max="100" step="1" value="${promo.percent ? escapeHtml(String(promo.percent)) : ""}">
+          </div>
+          <div class="field">
+            <label for="promo-label">Promo label <span class="optional">optional</span></label>
+            <input id="promo-label" name="label" type="text" maxlength="80" value="${escapeHtml(promo.label)}" placeholder="Holiday Special">
+          </div>
+        </div>
+        <button class="button-primary" type="submit">Save promotional discount</button>
+        <p class="hint" id="promo-save-status" role="status"></p>
+      </form>
+      <div class="discount-codes">
+        <h3>Per-customer referral codes</h3>
+        <ul class="code-list" id="code-list">${codeItems}</ul>
+        <form id="code-form" class="discount-form">
+          <div class="pair">
+            <div class="field">
+              <label for="new-code">Code</label>
+              <input id="new-code" name="code" type="text" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="REF15" required>
+            </div>
+            <div class="field">
+              <label for="new-percent">Percent off</label>
+              <input class="price-select" id="new-percent" name="percent" type="number" inputmode="numeric" min="1" max="100" step="1" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="new-note">Customer or referrer note <span class="optional">optional</span></label>
+            <input id="new-note" name="note" type="text" maxlength="200" placeholder="Referred by a friend">
+          </div>
+          <label class="choice">
+            <input type="checkbox" id="new-active" name="active" checked>
+            <span><strong>Active</strong></span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" id="new-single" name="singleUse">
+            <span><strong>Single-use</strong><small>Stops working after one saved request.</small></span>
+          </label>
+          <button class="button-primary" type="submit">Add referral code</button>
+          <p class="hint" id="code-save-status" role="status"></p>
+        </form>
+      </div>
+      <div class="referral-email">
+        <h3>Referral welcome email</h3>
+        <p>Copy this note for ${escapeHtml(REF_CODE_BLURB)}. The intake form link is ${escapeHtml(INTAKE_URL)}. Change the order line if this referral is for something other than a custom hoodie and socks.</p>
+        <div class="field">
+          <label for="referral-order-note">Order note</label>
+          <input id="referral-order-note" type="text" maxlength="160" value="your custom hoodie and socks">
+        </div>
+        <label for="referral-email">Email</label>
+        <textarea id="referral-email" rows="14">${escapeHtml(email)}</textarea>
+        <button type="button" class="button-ghost" data-copy="referral-email">Copy referral email</button>
+      </div>
+    </section>`;
+}
+
+const REF_CODE_BLURB = "REF15 (15% off)";
+
+export function renderListPage(inquiries, origin, discounts) {
   const countLabel = inquiries.length === 1 ? "1 request" : `${inquiries.length} requests`;
   const cards = inquiries.length
     ? inquiries
@@ -194,7 +305,8 @@ export function renderListPage(inquiries, origin) {
 
   return shell({
     title: "Gift inquiries · H & H Emporium & Designs",
-    body: `<div class="desk-head">
+    body: `${discountsSection(discounts)}
+      <div class="desk-head" id="inquiries">
         <div>
           <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Custom gift orders</p>
           <h1>Gift inquiries</h1>
@@ -225,7 +337,39 @@ function tumblerSection(inquiry) {
           ${fact("Quantity", tumbler.quantity ? String(tumbler.quantity) : "")}
           ${fact("Per tumbler", tumbler.unitLabel)}
           ${fact("Estimated total", tumbler.totalLabel)}
+          ${fact("Color", [tumbler.colorLabel, tumbler.colorCustom, tumbler.colorClosest ? "Closest available" : ""].filter(Boolean).join(" · "))}
           ${fact("Note", notes, { wide: true })}
+        </dl>`;
+}
+
+function estimateSection(inquiry) {
+  const estimate = inquiry.estimate;
+  if (!estimate) return "";
+  const lines = (estimate.lines || [])
+    .map(
+      (line) =>
+        `<li><strong>${escapeHtml(line.label)}</strong> — ${escapeHtml(line.summary || "")} <span>${escapeHtml(line.totalLabel || "")}</span></li>`,
+    )
+    .join("");
+  const quotes = (estimate.quoteOnly || [])
+    .map((line) => `<li><strong>${escapeHtml(line.label)}</strong> — ${escapeHtml(line.note || "Custom quote (confirmed by Shelby)")}</li>`)
+    .join("");
+  const referral = estimate.referral
+    ? `${estimate.referral.code} · ${estimate.referral.percent}% off · −${estimate.referral.amountLabel}${estimate.referral.note ? ` · ${estimate.referral.note}` : ""}`
+    : "";
+  const promo = estimate.promo
+    ? `${estimate.promo.label} · ${estimate.promo.percent}% off · −${estimate.promo.amountLabel}`
+    : "";
+  return `<h2>Running estimate</h2>
+        <p class="hint">${escapeHtml(estimate.disclaimer || "")}</p>
+        ${lines ? `<ul class="estimate-lines">${lines}</ul>` : ""}
+        ${quotes ? `<ul class="estimate-lines">${quotes}</ul>` : ""}
+        <dl class="facts">
+          ${moneyFact("Subtotal", estimate.subtotalLabel)}
+          ${moneyFact("Promotional discount", promo)}
+          ${moneyFact("Referral code", referral)}
+          ${moneyFact("Estimated total", estimate.totalLabel)}
+          ${fact("Group / team", estimate.groupNote, { wide: true })}
         </dl>`;
 }
 
@@ -286,6 +430,7 @@ export function renderDetailPage(inquiry) {
           ${fact("Banner notes", inquiry.details.bannerNotes, { wide: true })}
         </dl>
         ${tumblerSection(inquiry)}
+        ${estimateSection(inquiry)}
         <h2>Inspiration photos</h2>
         ${gallery(inquiry)}
         <h2>Delivery</h2>
