@@ -1,6 +1,45 @@
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
-const EXT = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
+const TYPE_BY_EXT = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  jpe: "image/jpeg",
+  jfif: "image/jpeg",
+  pjp: "image/jpeg",
+  pjpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  heic: "image/heic",
+  heif: "image/heif",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  dib: "image/bmp",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+};
+const EXT_BY_TYPE = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/pjpeg": ".jpg",
+  "image/png": ".png",
+  "image/x-png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "image/heic": ".heic",
+  "image/heif": ".heif",
+  "image/heic-sequence": ".heic",
+  "image/heif-sequence": ".heif",
+  "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/x-ms-bmp": ".bmp",
+  "image/x-bmp": ".bmp",
+  "image/tiff": ".tif",
+  "image/tif": ".tif",
+  "image/x-tiff": ".tif",
+};
+const PREVIEWABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"]);
+const PHOTO_RULE = "needs to be a JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF photo.";
 
 const form = document.getElementById("request");
 const drop = document.getElementById("field-inspiration");
@@ -9,7 +48,9 @@ const thumbs = document.getElementById("thumbs");
 const photoCount = document.getElementById("photo-count");
 const layout = document.getElementById("layout");
 const thanks = document.getElementById("thanks");
-const state = { files: [] };
+const state = { files: [], failures: [] };
+let preparingPhotos = 0;
+let photoSerial = 0;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function reportFrameHeight() {
@@ -132,17 +173,93 @@ function setBanner(message) {
   banner.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
 }
 
-function allowedFile(file) {
-  const type = (file.type || "").toLowerCase();
-  if (["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"].includes(type)) {
-    return true;
+function fileLabel(file) {
+  return safeBase(file?.name) || "This photo";
+}
+
+function safeBase(name) {
+  const trimmed = String(name || "")
+    .replace(/\u0000/g, "")
+    .trim();
+  const base = trimmed.split(/[/\\]/).filter(Boolean).pop() || "";
+  if (!base || base === "." || base === "..") return "";
+  return base.slice(0, 120);
+}
+
+function extensionOf(name) {
+  const match = /\.([a-z0-9]+)$/i.exec(safeBase(name));
+  return match ? match[1].toLowerCase() : "";
+}
+
+function canonicalType(type) {
+  const ext = EXT_BY_TYPE[String(type || "").toLowerCase()];
+  if (!ext) return "";
+  return TYPE_BY_EXT[ext.slice(1)] || "";
+}
+
+function sniffMime(bytes) {
+  if (!bytes || bytes.length < 12) return "";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  const ascii = (start, end) => String.fromCharCode(...bytes.slice(start, end));
+  const gif = ascii(0, 6);
+  if (gif === "GIF87a" || gif === "GIF89a") return "image/gif";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (bytes[0] === 0x42 && bytes[1] === 0x4d) return "image/bmp";
+  const tiff = ascii(0, 4);
+  if (tiff === "II*\u0000" || tiff === "MM\u0000*") return "image/tiff";
+  if (ascii(4, 8) === "ftyp") {
+    const box = ascii(8, Math.min(bytes.length, 80)).toLowerCase();
+    if (box.includes("avif") || box.includes("avis")) return "image/avif";
+    if (box.includes("heic") || box.includes("heix") || box.includes("hevc") || box.includes("heim")) return "image/heic";
+    if (box.includes("heif") || box.includes("mif1") || box.includes("msf1")) return "image/heif";
   }
-  return EXT.test(file.name);
+  return "";
+}
+
+function uploadName(file) {
+  const base = safeBase(file?.name);
+  if (base) return base;
+  return `photo${EXT_BY_TYPE[String(file?.type || "").toLowerCase()] || ".jpg"}`;
+}
+
+function badgeLabel(file) {
+  const type = String(file?.type || "").toLowerCase();
+  const ext = extensionOf(file?.name);
+  if (type.includes("tiff") || ext === "tif" || ext === "tiff") return "TIFF";
+  if (type.includes("heif") || ext === "heif") return "HEIF";
+  return "HEIC";
 }
 
 function previewable(file) {
-  const type = (file.type || "").toLowerCase();
-  return ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type) || /\.(jpe?g|png|webp|gif)$/i.test(file.name);
+  return PREVIEWABLE.has(String(file?.type || "").toLowerCase());
+}
+
+async function inspectFile(file) {
+  const label = fileLabel(file);
+  if (!file || !file.size) return { error: `${label} is empty. Please choose a different photo.` };
+  if (file.size > MAX_BYTES) return { error: `${label} is over 10 MB. Please choose a smaller photo.` };
+  const header = new Uint8Array(await file.slice(0, 80).arrayBuffer());
+  const sniffed = sniffMime(header);
+  const type = String(file.type || "").toLowerCase();
+  const generic = !type || type === "application/octet-stream" || type === "binary/octet-stream" || type === "application/binary";
+  const fromType = canonicalType(type);
+  const fromExt = TYPE_BY_EXT[extensionOf(file.name)] || "";
+  const nonImage = Boolean(type) && !generic && !type.startsWith("image/");
+  if (nonImage && !sniffed) return { error: `${label} ${PHOTO_RULE}` };
+  const mime = sniffed || fromType || (generic ? fromExt : "");
+  if (!mime) return { error: `${label} ${PHOTO_RULE}` };
+  const bytes = await file.arrayBuffer();
+  const stable = new File([bytes], uploadName({ name: file.name, type: mime }), {
+    type: mime,
+    lastModified: Number.isFinite(file.lastModified) ? file.lastModified : Date.now(),
+  });
+  const original = safeBase(file.name);
+  return {
+    key: original ? `${original}:${file.size}:${file.lastModified}` : `blank:${photoSerial += 1}:${file.size}`,
+    file: stable,
+    url: previewable(stable) ? URL.createObjectURL(stable) : "",
+  };
 }
 
 function renderThumbs() {
@@ -159,7 +276,7 @@ function renderThumbs() {
       const badge = document.createElement("div");
       badge.className = "thumb-file";
       const kind = document.createElement("strong");
-      kind.textContent = "HEIC";
+      kind.textContent = badgeLabel(item.file);
       const name = document.createElement("span");
       name.textContent = item.file.name;
       badge.append(kind, name);
@@ -174,7 +291,7 @@ function renderThumbs() {
       if (item.url) URL.revokeObjectURL(item.url);
       state.files = state.files.filter((entry) => entry !== item);
       renderThumbs();
-      clearFieldError("inspiration");
+      showPhotoFailures();
     });
     figure.append(remove);
     thumbs.append(figure);
@@ -185,42 +302,56 @@ function renderThumbs() {
   reportFrameHeight();
 }
 
-function addFiles(list) {
-  const messages = [];
-  for (const file of list) {
-    if (state.files.length >= MAX_FILES) {
-      messages.push("You can attach up to 10 inspiration photos.");
-      break;
-    }
-    if (!allowedFile(file)) {
-      messages.push(`${file.name} needs to be a JPG, PNG, WebP, GIF, or HEIC photo.`);
-      continue;
-    }
-    if (!file.size) {
-      messages.push(`${file.name} is empty.`);
-      continue;
-    }
-    if (file.size > MAX_BYTES) {
-      messages.push(`${file.name} is over 10 MB.`);
-      continue;
-    }
-    const key = `${file.name}:${file.size}:${file.lastModified}`;
-    if (state.files.some((item) => item.key === key)) continue;
-    state.files.push({
-      key,
-      file,
-      url: previewable(file) ? URL.createObjectURL(file) : "",
-    });
-  }
-  renderThumbs();
-  if (messages.length) {
-    const error = document.getElementById("inspiration-error");
-    error.hidden = false;
-    error.textContent = messages[0];
-    drop.setAttribute("aria-invalid", "true");
-  } else {
+function showPhotoFailures() {
+  const error = document.getElementById("inspiration-error");
+  const dismiss = document.getElementById("inspiration-dismiss");
+  if (!state.failures.length) {
     clearFieldError("inspiration");
+    if (dismiss) dismiss.hidden = true;
+    return;
   }
+  const message = state.failures.length === 1 ? state.failures[0] : `${state.failures[0]} ${state.failures.length} photos need attention.`;
+  if (error) {
+    error.hidden = false;
+    error.textContent = message;
+  }
+  drop.setAttribute("aria-invalid", "true");
+  if (dismiss) dismiss.hidden = false;
+  reportFrameHeight();
+}
+
+async function addFiles(list) {
+  const incoming = [...list];
+  preparingPhotos += 1;
+  const failures = [];
+  const prepared = [];
+  try {
+    for (const file of incoming) {
+      if (state.files.length + prepared.length >= MAX_FILES) {
+        failures.push("You can attach up to 10 inspiration photos.");
+        break;
+      }
+      let item;
+      try {
+        item = await inspectFile(file);
+      } catch {
+        failures.push(`${fileLabel(file)} couldn't be read. Please choose it again.`);
+        continue;
+      }
+      if (item.error) {
+        failures.push(item.error);
+        continue;
+      }
+      if (state.files.some((entry) => entry.key === item.key) || prepared.some((entry) => entry.key === item.key)) continue;
+      prepared.push(item);
+    }
+  } finally {
+    preparingPhotos -= 1;
+  }
+  for (const item of prepared) state.files.push(item);
+  state.failures = failures;
+  renderThumbs();
+  showPhotoFailures();
 }
 
 let dragDepth = 0;
@@ -239,15 +370,35 @@ drop.addEventListener("dragleave", (event) => {
     drop.classList.remove("is-over");
   }
 });
+function filesFromTransfer(dataTransfer) {
+  const collected = [];
+  const items = dataTransfer?.items;
+  if (items && items.length) {
+    for (const item of items) {
+      if (item.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file) collected.push(file);
+    }
+  }
+  if (collected.length) return collected;
+  return [...(dataTransfer?.files || [])];
+}
+
 drop.addEventListener("drop", (event) => {
   event.preventDefault();
   dragDepth = 0;
   drop.classList.remove("is-over");
-  addFiles(event.dataTransfer?.files || []);
+  addFiles(filesFromTransfer(event.dataTransfer));
 });
 fileInput.addEventListener("change", () => {
-  addFiles(fileInput.files || []);
-  fileInput.value = "";
+  const picked = [...(fileInput.files || [])];
+  addFiles(picked).finally(() => {
+    fileInput.value = "";
+  });
+});
+document.getElementById("inspiration-dismiss").addEventListener("click", () => {
+  state.failures = [];
+  showPhotoFailures();
 });
 
 function looksLikeEmail(value) {
@@ -307,6 +458,7 @@ function validateLocal() {
   if (document.querySelector('input[name="theme"]:checked')?.value === "custom" && fieldValue("themeOther").length < 2) {
     errors.themeOther = "Tell us a little about the style you want.";
   }
+  if (state.failures.length) errors.inspiration = state.failures[0];
   return errors;
 }
 
@@ -338,6 +490,17 @@ function showThanks(data) {
     addFact(list, "Needed by", inquiry.delivery.receiveByLabel);
     if (inquiry.images.length) addFact(list, "Photos", `${inquiry.images.length} attached`);
   }
+  const warning = document.getElementById("thanks-warning");
+  const saved = inquiry?.images?.length ?? 0;
+  if (state.files.length !== saved) {
+    warning.hidden = false;
+    warning.textContent = saved
+      ? `Only ${saved} of ${state.files.length} photos were saved. Please resend the missing photo and mention reference ${data.reference}.`
+      : `Your photos were not saved with this request. Please resend them and mention reference ${data.reference}.`;
+  } else {
+    warning.hidden = true;
+    warning.textContent = "";
+  }
   document.title = "Request received · H & H Emporium & Designs";
   const heading = document.getElementById("thanks-title");
   heading.focus();
@@ -346,6 +509,7 @@ function showThanks(data) {
 }
 
 form.addEventListener("change", (event) => {
+  if (event.target === fileInput || event.target.name === "inspiration") return;
   if (["deliveryMethod", "giftTypes", "theme", "quantityMode", "contactMethod"].includes(event.target.name)) {
     syncConditional();
   }
@@ -359,6 +523,10 @@ form.addEventListener("submit", async (event) => {
     showErrors(errors);
     return;
   }
+  if (preparingPhotos) {
+    setBanner("Still adding your photos. Please try sending again in a moment.");
+    return;
+  }
   clearErrors();
   const button = document.getElementById("submit-btn");
   const label = button.querySelector(".btn-label");
@@ -368,7 +536,9 @@ form.addEventListener("submit", async (event) => {
   try {
     const body = new FormData(form);
     body.delete("inspiration");
-    for (const item of state.files) body.append("inspiration", item.file, item.file.name);
+    body.delete("inspirationCount");
+    for (const item of state.files) body.append("inspiration", item.file, uploadName(item.file));
+    body.append("inspirationCount", String(state.files.length));
     const response = await fetch("/api/submissions", { method: "POST", body, headers: { Accept: "application/json" } });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.ok) {

@@ -11,9 +11,13 @@ const EXT = {
   "image/gif": ".gif",
   "image/heic": ".heic",
   "image/heif": ".heif",
+  "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/tiff": ".tif",
 };
 
-const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis"]);
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs"]);
+const AVIF_BRANDS = new Set(["avif", "avis"]);
 
 export function sniffImage(buffer) {
   if (!buffer || buffer.length < 12) return null;
@@ -33,14 +37,20 @@ export function sniffImage(buffer) {
   ) {
     return "image/webp";
   }
+  if (buffer[0] === 0x42 && buffer[1] === 0x4d) return "image/bmp";
+  const tiff = buffer.subarray(0, 4).toString("ascii");
+  if (tiff === "II*\u0000" || tiff === "MM\u0000*") return "image/tiff";
   if (buffer.subarray(4, 8).toString("ascii") === "ftyp") {
     const brand = buffer.subarray(8, 12).toString("ascii").toLowerCase();
-    if (HEIC_BRANDS.has(brand)) return "image/heic";
     const box = buffer.subarray(8, Math.min(buffer.length, 80)).toString("ascii").toLowerCase();
-    if (box.includes("heic") || box.includes("heix") || box.includes("hevc") || box.includes("heim")) {
+    // AVIF shares the mif1 compatible brand with HEIF, so check it first.
+    if (AVIF_BRANDS.has(brand) || box.includes("avif") || box.includes("avis")) return "image/avif";
+    if (HEIC_BRANDS.has(brand) || box.includes("heic") || box.includes("heix") || box.includes("hevc") || box.includes("heim")) {
       return "image/heic";
     }
-    if (box.includes("heif") || box.includes("mif1") || box.includes("msf1")) return "image/heif";
+    if (brand === "heif" || brand === "mif1" || brand === "msf1" || box.includes("heif") || box.includes("mif1") || box.includes("msf1")) {
+      return "image/heif";
+    }
   }
   return null;
 }

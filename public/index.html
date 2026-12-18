@@ -140,7 +140,7 @@
               </div>
             </header>
             <div class="drop" id="field-inspiration" data-field="inspiration">
-              <input id="inspiration" type="file" aria-label="Inspiration photos" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple>
+              <input id="inspiration" type="file" aria-label="Inspiration photos" accept=".jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.heic,.heif,.avif,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/bmp,image/tiff" multiple>
               <span class="drop-icon" aria-hidden="true">
                 <svg viewBox="0 0 48 48" width="36" height="36">
                   <rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
@@ -149,11 +149,12 @@
                 </svg>
               </span>
               <span class="drop-title">Drop photos here, or tap to choose</span>
-              <span class="drop-note">JPG, PNG, WebP, GIF, or HEIC · up to 10 photos · 10 MB each</span>
+              <span class="drop-note">JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF · up to 10 photos · 10 MB each</span>
             </div>
             <div id="thumbs" class="thumbs"></div>
             <p id="photo-count" class="hint" aria-live="polite"></p>
             <p class="field-error" id="inspiration-error" hidden></p>
+            <button type="button" class="text-button" id="inspiration-dismiss" hidden>Continue without that photo</button>
           </section>
 
           <section class="block" id="delivery" aria-labelledby="delivery-title">
@@ -305,6 +306,7 @@
         <p class="lede">Keep this reference handy. She’ll reply by your preferred method to talk through the details. Nothing is made or charged until then.</p>
         <p class="ref-label">Your reference</p>
         <p class="ref-code" id="ref-code"></p>
+        <p id="thanks-warning" class="banner" hidden></p>
         <dl class="facts thanks-facts" id="thanks-facts"></dl>
         <button type="button" class="button-ghost" id="another">Send another request</button>
       </div>
