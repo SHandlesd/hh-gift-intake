@@ -440,6 +440,20 @@ textarea:focus,
 
 .hint, .fine-print { color: var(--ink-soft); font-size: 0.92rem; margin: 6px 0 0; }
 .field-error { color: var(--berry-deep); font-size: 0.92rem; margin: 6px 0 0; }
+.text-button {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--forest);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.text-button[hidden] { display: none; }
 
 .choices { display: grid; gap: 8px; }
 .choice { position: relative; display: block; }

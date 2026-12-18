@@ -104,14 +104,23 @@ function chips(inquiry) {
   return items.join("");
 }
 
+function stillLabel(mime) {
+  const type = String(mime || "").toLowerCase();
+  if (type.includes("heic")) return "HEIC";
+  if (type.includes("heif")) return "HEIF";
+  if (type.includes("tiff")) return "TIFF";
+  return "";
+}
+
 function photoRow(inquiry) {
   if (!inquiry.images.length) return `<p class="fine-print">No inspiration photos</p>`;
   const shown = inquiry.images.slice(0, 6);
   const extra = inquiry.images.length - shown.length;
   const thumbs = shown
     .map((image) => {
-      if (!image.mimeType.startsWith("image/") || image.mimeType.includes("heic") || image.mimeType.includes("heif")) {
-        return `<a class="file-pill" href="${escapeHtml(image.downloadUrl)}">HEIC</a>`;
+      const label = stillLabel(image.mimeType);
+      if (label || !String(image.mimeType || "").toLowerCase().startsWith("image/")) {
+        return `<a class="file-pill" href="${escapeHtml(image.downloadUrl)}">${label || "FILE"}</a>`;
       }
       return `<a href="${escapeHtml(image.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(`Inspiration photo: ${image.fileName}`)}"></a>`;
     })
@@ -199,9 +208,9 @@ function gallery(inquiry) {
   if (!inquiry.images.length) return `<p class="fine-print">No inspiration photos were attached.</p>`;
   return `<div class="gallery">${inquiry.images
     .map((image) => {
-      const heic = image.mimeType.includes("heic") || image.mimeType.includes("heif");
-      const visual = heic
-        ? `<div class="file-badge">HEIC</div>`
+      const label = stillLabel(image.mimeType);
+      const visual = label
+        ? `<div class="file-badge">${label}</div>`
         : `<a href="${escapeHtml(image.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(`Inspiration photo: ${image.fileName}`)}"></a>`;
       return `<figure>${visual}<figcaption><span>${escapeHtml(image.fileName)}</span><span>${formatBytes(image.size)}</span><a href="${escapeHtml(image.downloadUrl)}">Download</a></figcaption></figure>`;
     })
