@@ -20,7 +20,9 @@ export function dispatchWebhook(db, inquiry) {
   if (secret) {
     const signature = crypto.createHmac("sha256", secret).update(body).digest("hex");
     headers["X-HH-Signature"] = `sha256=${signature}`;
+    headers["X-Hub-Signature-256"] = `sha256=${signature}`;
     headers["X-Webhook-Secret"] = secret;
+    headers.Authorization = `Bearer ${secret}`;
   }
 
   setImmediate(() => {
