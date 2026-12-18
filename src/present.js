@@ -53,6 +53,7 @@ export function toInquiry(record, origin, { internal = false } = {}) {
   const inquiry = {
     reference: record.reference,
     submittedAt: record.created_at,
+    christmasRush: Boolean(record.christmas_rush ?? payload.christmasRush),
     contact: {
       name: payload.contact.name,
       email: payload.contact.email,

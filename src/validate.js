@@ -30,6 +30,11 @@ function clean(value) {
   return String(value ?? "").replace(/\r\n/g, "\n").trim();
 }
 
+function readFlag(raw) {
+  const value = clean(Array.isArray(raw) ? raw.at(-1) : raw).toLowerCase();
+  return value === "1" || value === "true" || value === "yes" || value === "on";
+}
+
 function readDate(errors, raw, key, label) {
   const value = clean(raw);
   if (!value) return "";
@@ -72,8 +77,7 @@ export function validateSubmission(fields) {
 
   const phone = clean(fields.phone);
   const digits = phone.replace(/\D/g, "");
-  const phoneNeeded = contactMethod === "text" || contactMethod === "phone";
-  if (phoneNeeded && !phone) errors.phone = "Please add a phone number for a text or a call.";
+  if (contactMethod === "phone" && !phone) errors.phone = "Please add a phone number for a call.";
   else if (phone && (phone.length > 40 || digits.length < 7 || digits.length > 15)) {
     errors.phone = "Please check that phone number.";
   }
@@ -173,6 +177,7 @@ export function validateSubmission(fields) {
   if (anythingElse.length > 4000) errors.anythingElse = "That note is too long.";
 
   const value = {
+    christmasRush: readFlag(fields.christmasRush),
     contact: {
       name,
       email,

@@ -1,6 +1,6 @@
-# H & H Emporium & Designs — Christmas custom gift intake
+# H & H Emporium & Designs — Custom gift intake
 
-A shareable request form for holiday custom orders. Prospects describe the gift, attach inspiration photos, and choose delivery, budget, and timing. Shelby reviews everything on the studio desk.
+The year-round request form for custom orders: birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, holidays, and anything in between. Prospects describe the gift, attach inspiration photos, and choose delivery, budget, and timing. A **Christmas Rush** option flags holiday rush orders. Shelby reviews everything on the studio desk.
 
 The public form is `/`. No login is required. The form may be emailed as a link or placed in an iframe on [handhemporium.com](https://handhemporium.com). It does not send `X-Frame-Options` or a `frame-ancestors` restriction. When the form is opened on its own, the footer includes a link back to the shop. That link hides itself inside an iframe.
 
@@ -21,7 +21,9 @@ The app listens on `PORT` (default `3000`).
 | `/api/submissions/:reference` | One inquiry as JSON |
 | `/uploads/:reference/:file` | An inspiration photo (`?download=1` to download) |
 
-Submissions are stored in SQLite at `data/intake.sqlite`. Photos are stored in `data/uploads/<reference>/`. Set `DATA_DIR` to move both.
+Submissions are stored in SQLite at `data/intake.sqlite`. Photos are stored in `data/uploads/<reference>/`. Set `DATA_DIR` to move both. Each inquiry keeps `christmasRush` in its JSON payload and in a `christmas_rush` column. Databases created before that column existed pick it up on startup.
+
+Preferred contact is email or phone. The form shows the studio line, [844-979-7283](tel:8449797283), and [info@handhemporium.com](mailto:info@handhemporium.com).
 
 ## Webhook
 
@@ -39,6 +41,7 @@ Optional `WEBHOOK_SECRET`:
   "inquiry": {
     "reference": "HH-2026-AB3K",
     "submittedAt": "2026-12-18T00:00:00.000Z",
+    "christmasRush": false,
     "contact": {},
     "request": {},
     "delivery": {},
@@ -57,7 +60,7 @@ Set `PUBLIC_BASE_URL` to the public `https` origin so image links in the payload
 Paste this into an HTML section. Replace the origin with the live form URL. The script is optional; it lets the frame grow with the form. If the editor removes scripts, increase the iframe `min-height`.
 
 ```html
-<iframe id="hh-gift-form" title="Christmas custom gift request — H & H Emporium & Designs" src="https://YOUR-FORM-URL/" style="width:100%;border:0;min-height:960px;background:#f3eee4"></iframe>
+<iframe id="hh-gift-form" title="Custom gift request — H & H Emporium & Designs" src="https://YOUR-FORM-URL/" style="width:100%;border:0;min-height:960px;background:#f3eee4"></iframe>
 ```
 
 The same snippet, with the resizer, is on `/submissions`.

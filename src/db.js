@@ -8,6 +8,7 @@ const SCHEMA = `
     reference TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL,
     payload TEXT NOT NULL,
+    christmas_rush INTEGER NOT NULL DEFAULT 0,
     webhook_status TEXT,
     webhook_error TEXT
   );
@@ -29,7 +30,15 @@ export function openDatabase(dataDir) {
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(SCHEMA);
+  ensureChristmasRushColumn(db);
   return db;
+}
+
+function ensureChristmasRushColumn(db) {
+  const columns = db.prepare("PRAGMA table_info(submissions)").all();
+  if (!columns.some((column) => column.name === "christmas_rush")) {
+    db.exec("ALTER TABLE submissions ADD COLUMN christmas_rush INTEGER NOT NULL DEFAULT 0");
+  }
 }
 
 function hydrate(db, rows) {
@@ -59,9 +68,9 @@ export function insertSubmission(db, { reference, createdAt, payload, images }) 
   try {
     const result = db
       .prepare(
-        "INSERT INTO submissions (reference, created_at, payload) VALUES (?, ?, ?)",
+        "INSERT INTO submissions (reference, created_at, payload, christmas_rush) VALUES (?, ?, ?, ?)",
       )
-      .run(reference, createdAt, JSON.stringify(payload));
+      .run(reference, createdAt, JSON.stringify(payload), payload?.christmasRush ? 1 : 0);
     const id = Number(result.lastInsertRowid);
     const insertImage = db.prepare(
       `INSERT INTO images (submission_id, original_name, stored_name, mime_type, size_bytes)

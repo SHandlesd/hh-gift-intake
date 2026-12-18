@@ -42,6 +42,7 @@ const STATIC = {
   "/form.js": "text/javascript; charset=utf-8",
   "/desk.js": "text/javascript; charset=utf-8",
   "/favicon.svg": "image/svg+xml",
+  "/hh-logo.png": "image/png",
   "/robots.txt": "text/plain; charset=utf-8",
 };
 
@@ -423,7 +424,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/health" && read) {
-      sendJson(req, res, 200, { ok: true, service: "hh-christmas-gift-intake" });
+      sendJson(req, res, 200, { ok: true, service: "hh-gift-intake" });
       return;
     }
 
