@@ -1,5 +1,20 @@
+import {
+  BOOKMARK_STYLES,
+  ESTIMATE_DISCLAIMER,
+  HAT_STYLES,
+  JOURNAL_SIZES,
+  JOURNAL_TYPES,
+  QUOTE_ONLY_NOTE,
+  SOCK_SIZES,
+  TOTE_STYLES,
+  quoteBookmarks,
+  quoteHats,
+  quoteJournals,
+  quoteSocks,
+  quoteTotes,
+} from "./estimates.js";
 import { escapeHtml } from "./pages.js";
-import { TUMBLER_DISCLAIMER } from "./tumbler.js";
+import { TUMBLER_DISCLAIMER, quoteTumbler } from "./tumbler.js";
 import {
   ADULT_GARMENTS,
   ADULT_METHODS,
@@ -123,7 +138,7 @@ function servicesSection() {
     (item) => `<li class="service-card">
         <h3>${escapeHtml(item.title)}</h3>
         <p>${escapeHtml(item.detail)}</p>
-        <span class="quote-pill">Custom quote</span>
+        <span class="quote-pill">${escapeHtml(QUOTE_ONLY_NOTE)}</span>
       </li>`,
   ).join("");
   return priceSection({
@@ -246,6 +261,137 @@ function calculator() {
     </section>`;
 }
 
+function miniSelect(id, name, items, selected) {
+  return `<label for="${escapeHtml(id)}">${escapeHtml(name)}</label>
+      <select class="price-select" id="${escapeHtml(id)}">${options(items, selected)}</select>`;
+}
+
+function miniTotal(id, amount) {
+  return `<div class="estimate-card estimate-stack" aria-live="polite">
+        <p class="estimate-kicker">Estimated total</p>
+        <p class="estimate-total" id="${escapeHtml(id)}">${escapeHtml(formatMoney(amount))}</p>
+        <p class="hint estimate-disclaimer">${escapeHtml(ESTIMATE_DISCLAIMER)}</p>
+      </div>`;
+}
+
+function liveEstimates() {
+  const socks = quoteSocks().product.totalPrice;
+  const hats = quoteHats().product.totalPrice;
+  const totes = quoteTotes().product.totalPrice;
+  const journals = quoteJournals().product.totalPrice;
+  const bookmarks = quoteBookmarks().product.totalPrice;
+  const tumbler = quoteTumbler().quote.totalPrice;
+  return `<section class="price-section price-section-roomy" id="price-live-estimates" aria-labelledby="price-live-title">
+      <h2 id="price-live-title">Live product estimates</h2>
+      <p>${escapeHtml(ESTIMATE_DISCLAIMER)} ${escapeHtml(GROUP_CALLOUT)}</p>
+      <p>3D Design &amp; Printing, Laser Engraving, and Vinyl Banners &amp; Signs stay <strong>${escapeHtml(QUOTE_ONLY_NOTE)}</strong>. They are not included in these calculators.</p>
+      <div class="live-grid">
+        <div class="mini-estimate" id="est-socks">
+          <h3>Custom Socks</h3>
+          ${miniSelect("est-socks-size", "Size", SOCK_SIZES.map((item) => ({ value: item.value, label: `${item.label} — ${formatMoney(item.price)}` })), "adult")}
+          <label class="choice"><input type="checkbox" id="est-socks-name" value="yes"><span><strong>Custom name / monogram</strong><small>+$3</small></span></label>
+          <label for="est-socks-qty">Quantity</label>
+          <input class="price-select" id="est-socks-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-socks-total", socks)}
+        </div>
+        <div class="mini-estimate" id="est-hats">
+          <h3>Hats &amp; Headwear</h3>
+          ${miniSelect("est-hats-style", "Style", HAT_STYLES.map((item) => ({ value: item.value, label: `${item.label} — ${formatMoney(item.price)}` })), "trucker")}
+          <label class="choice"><input type="checkbox" id="est-hats-patch" value="yes"><span><strong>Leatherette / custom patch or extra placement</strong><small>+$5</small></span></label>
+          <label for="est-hats-qty">Quantity</label>
+          <input class="price-select" id="est-hats-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-hats-total", hats)}
+        </div>
+        <div class="mini-estimate" id="est-totes">
+          <h3>Totes &amp; Bags</h3>
+          ${miniSelect("est-totes-style", "Style", TOTE_STYLES.map((item) => ({ value: item.value, label: `${item.label} — ${formatMoney(item.price)}` })), "standard")}
+          <label class="choice"><input type="checkbox" id="est-totes-name" value="yes"><span><strong>Name / monogram</strong><small>+$5</small></span></label>
+          <label for="est-totes-qty">Quantity</label>
+          <input class="price-select" id="est-totes-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-totes-total", totes)}
+        </div>
+        <div class="mini-estimate" id="est-journals">
+          <h3>Journals</h3>
+          ${miniSelect("est-journals-type", "Journal type", JOURNAL_TYPES.map((item) => ({ value: item.value, label: `${item.label} — ${formatMoney(item.price)}` })), "spiral")}
+          ${miniSelect("est-journals-size", "Size", JOURNAL_SIZES, "medium")}
+          <label class="choice"><input type="checkbox" id="est-journals-name" value="yes"><span><strong>Personalization / monogram</strong><small>+$5</small></span></label>
+          <label for="est-journals-qty">Quantity</label>
+          <input class="price-select" id="est-journals-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-journals-total", journals)}
+        </div>
+        <div class="mini-estimate" id="est-bookmarks">
+          <h3>Bookmarks</h3>
+          ${miniSelect("est-bookmarks-style", "Size", BOOKMARK_STYLES.map((item) => ({ value: item.value, label: `${item.label} — ${formatMoney(item.price)}` })), "standard")}
+          <label class="choice"><input type="checkbox" id="est-bookmarks-name" value="yes"><span><strong>Name / monogram</strong><small>+$2</small></span></label>
+          <label for="est-bookmarks-qty">Quantity</label>
+          <input class="price-select" id="est-bookmarks-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-bookmarks-total", bookmarks)}
+        </div>
+        <div class="mini-estimate" id="est-tumblers">
+          <h3>Custom Tumblers</h3>
+          <label for="est-tumbler-size">Size</label>
+          <select class="price-select" id="est-tumbler-size">
+            <option value="skinny_20" selected>20 oz Skinny Tumbler</option>
+            <option value="custom">Other size — custom sourced, quote upon request</option>
+          </select>
+          <p class="calc-note" id="est-tumbler-size-note" hidden>Other sizes are custom sourced. This total uses 20 oz starter pricing until Shelby confirms the quote.</p>
+          <label for="est-tumbler-finish">Wrap / style</label>
+          <select class="price-select" id="est-tumbler-finish">
+            <option value="sublimation" selected>Sublimation / Full Wrap / Vinyl — $25</option>
+            <option value="laser">Laser Engraved — $30</option>
+          </select>
+          <label class="choice"><input type="checkbox" id="est-tumbler-glitter" value="yes"><span><strong>Glitter finish</strong><small>+$15</small></span></label>
+          <label for="est-tumbler-stones">Rhinestones</label>
+          <select class="price-select" id="est-tumbler-stones">
+            <option value="none" selected>None</option>
+            <option value="accent">Accent rhinestones — +$20</option>
+            <option value="full">Full rhinestones — +$55</option>
+          </select>
+          <label class="choice"><input type="checkbox" id="est-tumbler-name" value="yes"><span><strong>Custom name / monogram</strong><small>+$5</small></span></label>
+          <label for="est-tumbler-qty">Quantity</label>
+          <input class="price-select" id="est-tumbler-qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1">
+          ${miniTotal("est-tumblers-total", tumbler)}
+        </div>
+      </div>
+    </section>`;
+}
+
+function careInstructions() {
+  return `<section class="price-section price-section-roomy care-section" id="care-instructions" aria-labelledby="care-title">
+      <h2 id="care-title">Care Instructions</h2>
+      <p>A quick guide for the pieces H &amp; H makes. When in doubt, ask Shelby before the first wash.</p>
+      <div class="care-grid">
+        <article class="care-card">
+          <h3>Custom Apparel &amp; Socks</h3>
+          <ul>
+            <li>Wash cold, inside out.</li>
+            <li>Use a mild detergent.</li>
+            <li>No bleach or fabric softener.</li>
+            <li>Tumble dry low, or hang dry.</li>
+            <li>Do not iron directly on the design.</li>
+          </ul>
+        </article>
+        <article class="care-card">
+          <h3>Custom Tumblers</h3>
+          <ul>
+            <li>Hand wash only.</li>
+            <li>Do not soak.</li>
+            <li>Not dishwasher or microwave safe.</li>
+            <li>Avoid extreme heat — especially for glitter, epoxy, and rhinestone finishes.</li>
+          </ul>
+        </article>
+        <article class="care-card">
+          <h3>Totes, Hats, Journals &amp; Engraved/3D Items</h3>
+          <ul>
+            <li>Spot clean fabric and hats.</li>
+            <li>Wipe engraved, acrylic, and 3D items with a soft damp cloth.</li>
+            <li>Keep them away from prolonged high heat.</li>
+          </ul>
+        </article>
+      </div>
+    </section>`;
+}
+
 function filterBar() {
   const buttons = [
     `<button type="button" class="filter-btn is-selected" data-filter="all" aria-pressed="true">All</button>`,
@@ -316,6 +462,8 @@ export function renderPriceListPage() {
     ${feesSection()}
     ${tumblerSection()}
     ${servicesSection()}
+    ${liveEstimates()}
+    ${careInstructions()}
     ${quoteLink("start-quote-bottom")}
   </main>
   <footer class="wrap site-foot">

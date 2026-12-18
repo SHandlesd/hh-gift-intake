@@ -1,3 +1,5 @@
+import { renderSwatchField } from "./colors.js";
+
 export const TUMBLER_DISCLAIMER = "Estimate only — final quote confirmed by Shelby.";
 export const TUMBLER_MARKET = "Millington / Memphis, TN starter pricing";
 export const CUSTOM_SIZE_NOTE =
@@ -240,6 +242,7 @@ export function renderTumblerCalculator() {
           <p class="calc-note" id="tumbler-size-note" hidden>${escapeHtml(CUSTOM_SIZE_NOTE)}</p>
           <p class="field-error" id="tumblerSize-error" hidden></p>
         </fieldset>
+        ${renderSwatchField("tumbler", "Tumbler color", { disabled: true })}
         <fieldset id="field-tumblerFinish" data-field="tumblerFinish" tabindex="-1" aria-describedby="tumblerFinish-error">
           <legend>Base finish</legend>
           <div class="choices cols-2">

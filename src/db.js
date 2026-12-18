@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { REF15 } from "./discounts.js";
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS submissions (
@@ -21,6 +22,21 @@ const SCHEMA = `
     size_bytes INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_submissions_created ON submissions (created_at DESC);
+  CREATE TABLE IF NOT EXISTS discount_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    promo_enabled INTEGER NOT NULL DEFAULT 0,
+    promo_percent INTEGER NOT NULL DEFAULT 0,
+    promo_label TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE IF NOT EXISTS referral_codes (
+    code TEXT PRIMARY KEY COLLATE NOCASE,
+    percent INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1,
+    single_use INTEGER NOT NULL DEFAULT 0,
+    usage_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
 `;
 
 export function openDatabase(dataDir) {
@@ -31,7 +47,118 @@ export function openDatabase(dataDir) {
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(SCHEMA);
   ensureChristmasRushColumn(db);
+  ensureDiscountDefaults(db);
   return db;
+}
+
+function ensureDiscountDefaults(db) {
+  db.prepare(
+    "INSERT INTO discount_settings (id, promo_enabled, promo_percent, promo_label) VALUES (1, 0, 0, '') ON CONFLICT(id) DO NOTHING",
+  ).run();
+  const existing = db.prepare("SELECT code FROM referral_codes WHERE code = ?").get(REF15.code);
+  if (!existing) {
+    db.prepare(
+      `INSERT INTO referral_codes (code, percent, note, active, single_use, usage_count, created_at)
+       VALUES (?, ?, ?, 1, 0, 0, ?)`,
+    ).run(REF15.code, REF15.percent, REF15.note, new Date().toISOString());
+  }
+}
+
+function mapReferral(row) {
+  if (!row) return null;
+  return {
+    code: row.code,
+    percent: row.percent,
+    note: row.note || "",
+    active: Boolean(row.active),
+    singleUse: Boolean(row.single_use),
+    usageCount: row.usage_count,
+    createdAt: row.created_at,
+  };
+}
+
+export function getPromo(db) {
+  const row = db
+    .prepare("SELECT promo_enabled, promo_percent, promo_label FROM discount_settings WHERE id = 1")
+    .get();
+  return {
+    enabled: Boolean(row?.promo_enabled),
+    percent: Number(row?.promo_percent || 0),
+    label: row?.promo_label || "",
+  };
+}
+
+export function setPromo(db, { enabled, percent, label }) {
+  db.prepare(
+    "UPDATE discount_settings SET promo_enabled = ?, promo_percent = ?, promo_label = ? WHERE id = 1",
+  ).run(enabled ? 1 : 0, percent, label || "");
+  return getPromo(db);
+}
+
+export function listReferrals(db) {
+  return db
+    .prepare("SELECT * FROM referral_codes ORDER BY created_at ASC, code ASC")
+    .all()
+    .map(mapReferral);
+}
+
+export function getReferral(db, code) {
+  return mapReferral(db.prepare("SELECT * FROM referral_codes WHERE code = ?").get(code));
+}
+
+export function resolveReferral(db, rawCode) {
+  const code = String(rawCode ?? "")
+    .replace(/\s+/g, "")
+    .trim()
+    .toUpperCase();
+  if (!code) return { empty: true, referral: null, error: "" };
+  if (!/^[A-Z0-9]{2,20}$/.test(code)) {
+    return { empty: false, referral: null, error: "Use letters and numbers only." };
+  }
+  const referral = getReferral(db, code);
+  if (!referral || !referral.active) {
+    return { empty: false, referral: null, error: "That code isn't active." };
+  }
+  if (referral.singleUse && referral.usageCount >= 1) {
+    return { empty: false, referral: null, error: "That code has already been used." };
+  }
+  return { empty: false, referral, error: "" };
+}
+
+export function saveReferral(db, { code, percent, note, active, singleUse }) {
+  const existing = getReferral(db, code);
+  if (existing) {
+    db.prepare(
+      "UPDATE referral_codes SET percent = ?, note = ?, active = ?, single_use = ? WHERE code = ?",
+    ).run(percent, note || "", active ? 1 : 0, singleUse ? 1 : 0, existing.code);
+  } else {
+    db.prepare(
+      `INSERT INTO referral_codes (code, percent, note, active, single_use, usage_count, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+    ).run(code, percent, note || "", active ? 1 : 0, singleUse ? 1 : 0, new Date().toISOString());
+  }
+  return getReferral(db, code);
+}
+
+export function setReferralActive(db, code, active) {
+  const existing = getReferral(db, code);
+  if (!existing) return null;
+  db.prepare("UPDATE referral_codes SET active = ? WHERE code = ?").run(active ? 1 : 0, existing.code);
+  return getReferral(db, code);
+}
+
+export function deleteReferral(db, code) {
+  const existing = getReferral(db, code);
+  if (!existing) return false;
+  db.prepare("DELETE FROM referral_codes WHERE code = ?").run(existing.code);
+  return true;
+}
+
+export function incrementReferralUse(db, code) {
+  const existing = getReferral(db, code);
+  if (!existing) return null;
+  db.prepare("UPDATE referral_codes SET usage_count = usage_count + 1 WHERE code = ?").run(existing.code);
+  return getReferral(db, code);
 }
 
 function ensureChristmasRushColumn(db) {

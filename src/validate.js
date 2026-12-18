@@ -10,6 +10,7 @@ import {
   THEMES,
   WRAPPING,
 } from "./catalog.js";
+import { collectProducts, paletteLabel } from "./products.js";
 import { tumblerFromFields, tumblerRequested } from "./tumbler.js";
 
 const KNOWN = {
@@ -70,7 +71,7 @@ function readDate(errors, raw, key, label) {
   return value;
 }
 
-export function validateSubmission(fields) {
+export function validateSubmission(fields, context = {}) {
   const errors = {};
   const name = clean(fields.name).replace(/\s+/g, " ");
   if (name.length < 2 || !/\p{L}/u.test(name)) errors.name = "Please add your name.";
@@ -172,8 +173,12 @@ export function validateSubmission(fields) {
     }
   }
 
-  const colors = clean(fields.colors);
-  if (colors.length > 160) errors.colors = "The color note is too long.";
+  const referralCode = clean(fields.referralCode).replace(/\s+/g, "").toUpperCase();
+  if (referralCode && !/^[A-Z0-9]{2,20}$/.test(referralCode)) {
+    errors.referralCode = "Use letters and numbers only.";
+  } else if (referralCode && context.referralError) {
+    errors.referralCode = context.referralError;
+  }
 
   const theme = clean(fields.theme);
   if (theme && !KNOWN.theme.has(theme)) errors.theme = "Please choose a style from the list.";
@@ -222,6 +227,17 @@ export function validateSubmission(fields) {
     if (!parsed.ok) Object.assign(errors, parsed.errors);
     else tumbler = parsed.quote;
   }
+
+  const collected = collectProducts(fields, giftTypes, tumbler, {
+    promo: context.promo || null,
+    referral: referralCode && !errors.referralCode ? context.referral || null : null,
+  });
+  Object.assign(errors, collected.errors);
+  if (tumbler && collected.products.tumblers) {
+    tumbler = { ...tumbler, ...collected.products.tumblers };
+  }
+  const colors = paletteLabel(collected.palette);
+  if (colors.length > 160) errors.colors = "The color note is too long.";
 
   const eventDate = readDate(errors, fields.eventDate, "eventDate", "event date");
   const anythingElse = clean(fields.anythingElse);
@@ -273,9 +289,19 @@ export function validateSubmission(fields) {
       bannerNotes,
     },
     tumbler,
+    products: collected.products,
+    estimate: null,
+    discount: { promo: null, referral: null },
   };
 
   if (theme !== "custom") value.details.themeOther = "";
+  if (Object.keys(errors).length === 0) {
+    value.estimate = collected.estimate;
+    value.discount = {
+      promo: collected.estimate?.promo || null,
+      referral: collected.estimate?.referral || null,
+    };
+  }
 
   return { ok: Object.keys(errors).length === 0, errors, value };
 }

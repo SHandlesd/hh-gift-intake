@@ -1,15 +1,38 @@
+import { renderSwatchField } from "./colors.js";
+import { ESTIMATE_DISCLAIMER, QUOTE_ONLY_NOTE } from "./estimates.js";
+import {
+  ADULT_GARMENTS,
+  ADULT_METHODS,
+  ADULT_SIZES,
+  feeByLabel,
+  formatRange,
+} from "./pricing.js";
 import { renderTumblerCalculator } from "./tumbler.js";
 
+export const ESTIMATED_PRODUCTS = ["apparel", "hats", "socks", "tumblers", "journals", "bookmarks", "totes"];
+export const QUOTE_ONLY_PRODUCTS = ["printing", "engraving", "vinyl"];
+
 export const GIFT_TYPES = [
-  { value: "tumblers", label: "Custom Tumblers & Drinkware", hint: "20 oz skinny & custom-sourced sizes" },
-  { value: "apparel", label: "Custom Apparel", hint: "Tees, crewnecks, hoodies, youth & adult" },
+  { value: "apparel", label: "Custom Apparel", hint: "Tees, crewnecks, hoodies, polos, and tanks" },
   { value: "hats", label: "Hats & Headwear", hint: "Trucker hats, dad hats, beanies, patches" },
-  { value: "totes", label: "Totes & Bags", hint: "Canvas totes, gift bags, everyday bags" },
-  { value: "journals", label: "Journals & Bookmarks", hint: "Personalized notebooks, planners, bookmarks" },
-  { value: "engraving", label: "Laser Engraving & 3D Printing", hint: "Engraved gifts, signs, custom 3D pieces" },
-  { value: "vinyl", label: "Vinyl Banners & Signs", hint: "Small-to-large banners, home & event decor" },
+  { value: "socks", label: "Custom Socks", hint: "Adult and youth, with a name or monogram" },
+  { value: "tumblers", label: "Custom Tumblers & Drinkware", hint: "20 oz skinny and custom-sourced sizes" },
+  { value: "journals", label: "Journals", hint: "Spiral-bound and book-bound" },
+  { value: "bookmarks", label: "Bookmarks", hint: "Standard, laminated, or acrylic with a tassel" },
+  { value: "totes", label: "Totes & Bags", hint: "Canvas totes and zippered gift totes" },
   { value: "keepsakes", label: "Gift Baskets, Ornaments & Keepsakes", hint: "Gathered sets and small keepsakes" },
   { value: "other", label: "Something else", hint: "Describe anything else you have in mind" },
+  { value: "printing", label: "3D Design & Printing", hint: "Custom 3D gifts, signs, and prototypes" },
+  { value: "engraving", label: "Laser Engraving", hint: "Engraved wood, acrylic, leatherette, and plaques" },
+  { value: "vinyl", label: "Vinyl Banners & Signs", hint: "Small-to-large banners, home and event decor" },
+];
+
+export const GIFT_GROUPS = [
+  { id: "apparel", label: "Custom Apparel", products: ["apparel", "hats", "socks"] },
+  { id: "drinkware", label: "Tumblers & Drinkware", products: ["tumblers"] },
+  { id: "journals", label: "Journals & Bookmarks", products: ["journals", "bookmarks"] },
+  { id: "gifts", label: "Totes, Gifts & Keepsakes", products: ["totes", "keepsakes", "other"] },
+  { id: "studio", label: "3D, Laser & Vinyl Banners", products: ["printing", "engraving", "vinyl"] },
 ];
 
 // Categories removed from the form. Saved submissions and older cached forms
@@ -143,9 +166,307 @@ export function renderChoices(kind) {
     .join("\n");
 }
 
+function giftByValue(value) {
+  return GIFT_TYPES.find((item) => item.value === value);
+}
+
+function feeHint(label, suffix) {
+  const fee = feeByLabel(label);
+  const amount = formatRange(fee.min, fee.max);
+  return `+${amount}${suffix}`;
+}
+
+function productChoice(item) {
+  const estimate = ESTIMATED_PRODUCTS.includes(item.value) ? ' data-estimate="true"' : "";
+  const quoteOnly = QUOTE_ONLY_PRODUCTS.includes(item.value) ? ' data-quote-only="true"' : "";
+  const hint = item.hint ? `<small>${escapeHtml(item.hint)}</small>` : "";
+  return `<label class="choice">
+        <input type="checkbox" name="giftTypes" value="${escapeHtml(item.value)}"${estimate}${quoteOnly}>
+        <span><strong>${escapeHtml(item.label)}</strong>${hint}</span>
+      </label>`;
+}
+
+function radioRow(name, items, { checked, disabled = true } = {}) {
+  const off = disabled ? " disabled" : "";
+  return items
+    .map((item) => {
+      const isChecked = item.value === checked ? " checked" : "";
+      const hint = item.hint ? `<small>${escapeHtml(item.hint)}</small>` : "";
+      const id = item.id ? ` id="${escapeHtml(item.id)}"` : "";
+      return `<label class="choice">
+        <input type="radio" name="${escapeHtml(name)}" value="${escapeHtml(item.value)}"${id}${isChecked}${off}>
+        <span><strong>${escapeHtml(item.label)}</strong>${hint}</span>
+      </label>`;
+    })
+    .join("\n");
+}
+
+function selectOptions(items, selected) {
+  return items
+    .map(
+      (item) =>
+        `<option value="${escapeHtml(item.value)}"${item.value === selected ? " selected" : ""}>${escapeHtml(item.label)}</option>`,
+    )
+    .join("");
+}
+
+export function renderGiftTabs() {
+  const tabs = GIFT_GROUPS.map((group, index) => {
+    const selected = index === 0;
+    return `<button type="button" class="gift-tab" role="tab" id="gift-tab-${escapeHtml(group.id)}" data-gift-tab="${escapeHtml(group.id)}" data-products="${escapeHtml(group.products.join(" "))}" aria-controls="gift-panel-${escapeHtml(group.id)}" aria-selected="${selected ? "true" : "false"}" tabindex="${selected ? "0" : "-1"}">
+        <span>${escapeHtml(group.label)}</span>
+        <span class="tab-count" data-tab-count="${escapeHtml(group.id)}" hidden>0</span>
+      </button>`;
+  }).join("\n");
+  const panels = GIFT_GROUPS.map((group, index) => {
+    const cards = group.products.map((value) => productChoice(giftByValue(value))).join("\n");
+    return `<div class="gift-panel" role="tabpanel" id="gift-panel-${escapeHtml(group.id)}" data-gift-panel="${escapeHtml(group.id)}" aria-labelledby="gift-tab-${escapeHtml(group.id)}"${index === 0 ? "" : " hidden"}>
+        <div class="choices">${cards}</div>
+      </div>`;
+  }).join("\n");
+  return `<div class="gift-tabs" id="gift-tabs">
+      <p class="hint" id="gift-tab-hint">Choose any that fit. You can select items from more than one tab.</p>
+      <div class="gift-tablist" role="tablist" aria-label="Product categories">${tabs}</div>
+      <p class="gift-selected" id="gift-selected-count" hidden>0 items selected</p>
+      ${panels}
+    </div>`;
+}
+
+function panel(id, product, inner) {
+  return `<div class="product-panel" id="product-${escapeHtml(id)}" data-product="${escapeHtml(product)}" hidden>
+      ${inner}
+    </div>`;
+}
+
+function quotePanel(id, product, copy) {
+  return `<div class="product-panel quote-only-panel" id="product-${escapeHtml(id)}" data-product="${escapeHtml(product)}" data-quote-only="true" hidden>
+      <p class="quote-pill">${escapeHtml(QUOTE_ONLY_NOTE)}</p>
+      <p class="hint">${escapeHtml(copy)}</p>
+    </div>`;
+}
+
+export function renderProductPanels() {
+  const apparelMethods = radioRow(
+    "apparelMethod",
+    ADULT_METHODS.map((item) => ({ ...item, id: `intake-apparel-method-${item.value}` })),
+    { checked: "dtf" },
+  );
+  const apparelCategories = radioRow(
+    "apparelCategory",
+    [
+      { value: "adult", label: "Adult", id: "intake-apparel-category-adult" },
+      { value: "youth", label: "Youth", id: "intake-apparel-category-youth" },
+    ],
+    { checked: "adult" },
+  );
+  const apparel = panel(
+    "apparel",
+    "apparel",
+    `<h3>Custom Apparel estimate</h3>
+      <p class="hint">Tees, crewnecks, hoodies, polos, and tanks. ${escapeHtml(ESTIMATE_DISCLAIMER)}</p>
+      <fieldset>
+        <legend>Who is it for?</legend>
+        <div class="choices pills">${apparelCategories}</div>
+      </fieldset>
+      <fieldset>
+        <legend>Decoration</legend>
+        <div class="choices pills">${apparelMethods}</div>
+      </fieldset>
+      <div class="pair">
+        <div class="field">
+          <label for="intake-apparel-garment">Garment</label>
+          <select class="price-select" id="intake-apparel-garment" name="apparelGarment" disabled>${selectOptions(ADULT_GARMENTS, "short_sleeve")}</select>
+        </div>
+        <div class="field" id="intake-apparel-size-field">
+          <label for="intake-apparel-size">Size</label>
+          <select class="price-select" id="intake-apparel-size" name="apparelSize" disabled>${selectOptions(ADULT_SIZES, "sxl")}</select>
+        </div>
+      </div>
+      <p class="hint" id="intake-apparel-youth-note" hidden>Infant, toddler, and youth pieces use one price for each method.</p>
+      <div class="field">
+        <label for="apparelQuantity">Quantity</label>
+        <input id="apparelQuantity" name="apparelQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="apparelQuantity-error" hidden></p>
+      </div>
+      <fieldset>
+        <legend>Optional add-ons</legend>
+        <div class="choices">
+          <label class="choice"><input type="checkbox" name="apparelFullBack" value="yes" disabled><span><strong>Full back</strong><small>${escapeHtml(feeHint("Full back design", " each"))}</small></span></label>
+          <label class="choice"><input type="checkbox" id="apparelNameToggle" value="yes" disabled><span><strong>Name</strong><small>${escapeHtml(feeHint("Personalized name", " each"))}</small></span></label>
+          <label class="choice"><input type="checkbox" name="apparelDesign" value="yes" disabled><span><strong>Custom design</strong><small>${escapeHtml(feeHint("Custom design creation", " once"))}</small></span></label>
+          <label class="choice"><input type="checkbox" name="apparelRush" value="yes" disabled><span><strong>Rush</strong><small>${escapeHtml(feeHint("Rush order", " once"))}</small></span></label>
+        </div>
+      </fieldset>
+      <div class="field" id="apparel-name-field" hidden>
+        <label for="apparelName">Name to add</label>
+        <input id="apparelName" name="apparelName" type="text" maxlength="80" disabled>
+        <p class="field-error" id="apparelName-error" hidden></p>
+      </div>
+      ${renderSwatchField("apparel", "Apparel color", { disabled: true })}`,
+  );
+
+  const socks = panel(
+    "socks",
+    "socks",
+    `<h3>Custom Socks</h3>
+      <fieldset id="field-socksSize" data-field="socksSize">
+        <legend>Size</legend>
+        <div class="choices pills">${radioRow("socksSize", [
+          { value: "adult", label: "Adult", hint: "$15" },
+          { value: "youth", label: "Youth", hint: "$12" },
+        ], { checked: "adult" })}</div>
+        <p class="field-error" id="socksSize-error" hidden></p>
+      </fieldset>
+      <div class="field">
+        <label for="socksQuantity">Quantity</label>
+        <input id="socksQuantity" name="socksQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="socksQuantity-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="socksPersonalization">Personalization <span class="optional">optional · +$3</span></label>
+        <input id="socksPersonalization" name="socksPersonalization" type="text" maxlength="160" placeholder="Name or monogram" disabled>
+        <p class="field-error" id="socksPersonalization-error" hidden></p>
+      </div>
+      ${renderSwatchField("socks", "Sock color", { disabled: true })}`,
+  );
+
+  const hats = panel(
+    "hats",
+    "hats",
+    `<h3>Hats &amp; Headwear</h3>
+      <fieldset id="field-hatsStyle" data-field="hatsStyle">
+        <legend>Style</legend>
+        <div class="choices pills">${radioRow("hatsStyle", [
+          { value: "trucker", label: "Trucker / dad hat", hint: "$22" },
+          { value: "beanie", label: "Beanie", hint: "$22" },
+        ], { checked: "trucker" })}</div>
+        <p class="field-error" id="hatsStyle-error" hidden></p>
+      </fieldset>
+      <label class="choice"><input type="checkbox" name="hatsPatch" value="yes" disabled><span><strong>Leatherette / custom patch or extra placement</strong><small>+$5</small></span></label>
+      <div class="field">
+        <label for="hatsQuantity">Quantity</label>
+        <input id="hatsQuantity" name="hatsQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="hatsQuantity-error" hidden></p>
+      </div>
+      ${renderSwatchField("hats", "Hat color", { disabled: true })}`,
+  );
+
+  const journals = panel(
+    "journals",
+    "journals",
+    `<h3>Journals</h3>
+      <fieldset id="field-journalType" data-field="journalType">
+        <legend>Journal type</legend>
+        <div class="choices pills">${radioRow("journalType", [
+          { value: "spiral", label: "Spiral-bound", hint: "$18" },
+          { value: "book", label: "Book-bound", hint: "$24" },
+        ], { checked: "spiral" })}</div>
+        <p class="field-error" id="journalType-error" hidden></p>
+      </fieldset>
+      <div class="field">
+        <label for="journalSize">Size</label>
+        <select class="price-select" id="journalSize" name="journalSize" disabled>
+          <option value="small">Small (A6)</option>
+          <option value="medium" selected>Medium (A5)</option>
+          <option value="large">Large (letter)</option>
+        </select>
+        <p class="field-error" id="journalSize-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="journalsQuantity">Quantity</label>
+        <input id="journalsQuantity" name="journalsQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="journalsQuantity-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="journalsPersonalization">Personalization <span class="optional">optional · +$5</span></label>
+        <input id="journalsPersonalization" name="journalsPersonalization" type="text" maxlength="160" placeholder="Name, monogram, or a short line" disabled>
+        <p class="field-error" id="journalsPersonalization-error" hidden></p>
+      </div>
+      ${renderSwatchField("journals", "Journal color", { disabled: true })}`,
+  );
+
+  const bookmarks = panel(
+    "bookmarks",
+    "bookmarks",
+    `<h3>Bookmarks</h3>
+      <fieldset id="field-bookmarksStyle" data-field="bookmarksStyle">
+        <legend>Size</legend>
+        <div class="choices pills">${radioRow("bookmarksStyle", [
+          { value: "standard", label: "Standard", hint: "$6" },
+          { value: "laminated", label: "Laminated or acrylic with tassel", hint: "$8" },
+        ], { checked: "standard" })}</div>
+        <p class="field-error" id="bookmarksStyle-error" hidden></p>
+      </fieldset>
+      <div class="field">
+        <label for="bookmarksQuantity">Quantity</label>
+        <input id="bookmarksQuantity" name="bookmarksQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="bookmarksQuantity-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="bookmarksPersonalization">Personalization <span class="optional">optional · +$2</span></label>
+        <input id="bookmarksPersonalization" name="bookmarksPersonalization" type="text" maxlength="160" placeholder="Name or monogram" disabled>
+        <p class="field-error" id="bookmarksPersonalization-error" hidden></p>
+      </div>
+      ${renderSwatchField("bookmarks", "Bookmark color", { disabled: true })}`,
+  );
+
+  const totes = panel(
+    "totes",
+    "totes",
+    `<h3>Totes &amp; Bags</h3>
+      <fieldset id="field-totesStyle" data-field="totesStyle">
+        <legend>Style</legend>
+        <div class="choices pills">${radioRow("totesStyle", [
+          { value: "standard", label: "Standard canvas tote", hint: "$18" },
+          { value: "zippered", label: "Large zippered tote", hint: "$24" },
+        ], { checked: "standard" })}</div>
+        <p class="field-error" id="totesStyle-error" hidden></p>
+      </fieldset>
+      <div class="field">
+        <label for="totesQuantity">Quantity</label>
+        <input id="totesQuantity" name="totesQuantity" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" disabled>
+        <p class="field-error" id="totesQuantity-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="totesPersonalization">Name or monogram <span class="optional">optional · +$5</span></label>
+        <input id="totesPersonalization" name="totesPersonalization" type="text" maxlength="160" disabled>
+        <p class="field-error" id="totesPersonalization-error" hidden></p>
+      </div>
+      ${renderSwatchField("totes", "Tote color", { disabled: true })}`,
+  );
+
+  const keepsakes = panel(
+    "keepsakes",
+    "keepsakes",
+    `<h3>Gift Baskets, Ornaments &amp; Keepsakes</h3>
+      <p class="hint">Shelby will confirm pricing for gathered sets and keepsakes with your quote.</p>
+      ${renderSwatchField("keepsakes", "Keepsake color", { disabled: true })}`,
+  );
+
+  return [
+    apparel,
+    socks,
+    hats,
+    journals,
+    bookmarks,
+    totes,
+    keepsakes,
+    quotePanel("printing", "printing", "3D design and printing is quoted by Shelby. There isn’t a fixed price for this."),
+    quotePanel("engraving", "engraving", "Laser engraving is quoted by Shelby. There isn’t a fixed price for this."),
+    quotePanel("vinyl", "vinyl", "Vinyl banners and signs are quoted by Shelby. Share the size in the note below."),
+  ].join("\n");
+}
+
+export function renderPaletteSwatches() {
+  return renderSwatchField("palette", "Preferred colors", { customName: "colors", customId: "colors" });
+}
+
 export function fillFormTemplate(html) {
   return html
     .replace(/<!--CHOICES:([a-zA-Z]+)-->/g, (_, kind) => renderChoices(kind))
+    .replaceAll("<!--GIFT_TABS-->", renderGiftTabs())
+    .replaceAll("<!--PRODUCT_PANELS-->", renderProductPanels())
+    .replaceAll("<!--PALETTE-->", renderPaletteSwatches())
     .replaceAll("<!--TUMBLER_CALCULATOR-->", renderTumblerCalculator());
 }
 
