@@ -18,6 +18,7 @@ The app listens on `PORT` (default `3000`).
 | Path | What it is |
 | --- | --- |
 | `/` | Public gift request form |
+| `/price-list` | Public custom apparel and services price list |
 | `/submissions` | Studio desk for reviewing inquiries and photos |
 | `/api/submissions` | JSON list of inquiries |
 | `/api/submissions/:reference` | One inquiry as JSON |
@@ -25,7 +26,9 @@ The app listens on `PORT` (default `3000`).
 
 Submissions are stored in SQLite at `data/intake.sqlite`. Photos are stored in `data/uploads/<reference>/`. Set `DATA_DIR` to move both. Each inquiry keeps `christmasRush` in its JSON payload and in a `christmas_rush` column. Databases created before that column existed pick it up on startup.
 
-Preferred contact is email or phone. The form shows the studio line, [844-979-7283](tel:8449797283), and [info@handhemporium.com](mailto:info@handhemporium.com).
+Preferred contact is email or phone — not texting. The form shows the studio line, [844-979-7283](tel:8449797283), and [info@handhemporium.com](mailto:info@handhemporium.com).
+
+Under “What we customize,” prospects choose **Browse the price list** (`/price-list`) or **Skip pricing — just send in my request for a quote** (the inquiry form). The price list is public, with no login. It lists adult DTF, sublimation, and HTV apparel, infant through youth sizes, add-on fees, 20 oz skinny tumbler prices that match the intake calculator, and custom-quote work for 3D, laser, and vinyl banners. A quick apparel estimate sits on that page. Orders of 12 or more can ask for a group or team discount.
 
 ## Webhook
 

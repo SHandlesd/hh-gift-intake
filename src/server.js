@@ -21,6 +21,7 @@ import {
   readHeader,
   sniffImage,
 } from "./files.js";
+import { renderPriceListPage } from "./price-list-page.js";
 import { renderDetailPage, renderListPage, renderNotFound } from "./pages.js";
 import { toInquiry } from "./present.js";
 import { validateSubmission } from "./validate.js";
@@ -42,10 +43,16 @@ const HOUR = 60 * 60 * 1000;
 const STATIC = {
   "/styles.css": "text/css; charset=utf-8",
   "/form.js": "text/javascript; charset=utf-8",
+  "/price-list.js": "text/javascript; charset=utf-8",
   "/desk.js": "text/javascript; charset=utf-8",
   "/favicon.svg": "image/svg+xml",
   "/hh-logo.png": "image/png",
   "/robots.txt": "text/plain; charset=utf-8",
+};
+
+const MODULES = {
+  "/modules/pricing.js": path.join(root, "src", "pricing.js"),
+  "/modules/tumbler.js": path.join(root, "src", "tumbler.js"),
 };
 
 const hits = new Map();
@@ -445,8 +452,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if ((pathname === "/price-list" || pathname === "/price-list/") && read) {
+      sendHtml(req, res, 200, renderPriceListPage());
+      return;
+    }
+
     if (read && STATIC[pathname]) {
       serveFile(req, res, path.join(publicDir, pathname.slice(1)), STATIC[pathname], "public, max-age=300");
+      return;
+    }
+
+    if (read && MODULES[pathname]) {
+      serveFile(req, res, MODULES[pathname], "text/javascript; charset=utf-8", "public, max-age=300");
       return;
     }
 

@@ -182,7 +182,7 @@ test("a blank filename gets a typed fallback and is saved", async () => {
     "document.getElementById('photo-count').textContent.includes('2 of 10') ? 'two' : ''",
     "blank-name photo",
   );
-  await evaluate("document.getElementById('request').requestSubmit(), 'send'");
+  await evaluate("document.getElementById('inquiry-form').requestSubmit(), 'send'");
   const reference = await waitFor("document.getElementById('ref-code').textContent", "confirmation");
   const payload = await (await fetch(`${base}/api/submissions/${reference}`)).json();
   assert.equal(payload.submission.images.length, 2);
@@ -226,14 +226,14 @@ test("an unsupported PDF stays visible and blocks submit", async () => {
   assert.match(message, /JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, or TIFF/);
   assert.equal(await evaluate("document.getElementById('inspiration-dismiss').hidden"), false);
   await fillRequired();
-  await evaluate("document.getElementById('request').requestSubmit(), 'send'");
+  await evaluate("document.getElementById('inquiry-form').requestSubmit(), 'send'");
   await delay(200);
   assert.equal(await evaluate("document.getElementById('thanks').hidden"), true);
   assert.equal(await evaluate("document.getElementById('inspiration-error').hidden"), false);
   const before = await (await fetch(`${base}/api/submissions`)).json();
   await evaluate("document.getElementById('inspiration-dismiss').click(), 'dismiss'");
   await waitFor("document.getElementById('inspiration-error').hidden ? 'cleared' : ''", "dismissed pdf error");
-  await evaluate("document.getElementById('request').requestSubmit(), 'send'");
+  await evaluate("document.getElementById('inquiry-form').requestSubmit(), 'send'");
   const reference = await waitFor("document.getElementById('ref-code').textContent", "submit without pdf");
   const payload = await (await fetch(`${base}/api/submissions/${reference}`)).json();
   assert.equal(payload.submission.images.length, 2);
@@ -356,7 +356,7 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
     })()`);
     await evaluate("document.getElementById('ref-code').textContent = ''");
     await evaluate("document.getElementById('thanks').hidden = true");
-    await evaluate("document.getElementById('request').requestSubmit(), 'send'");
+    await evaluate("document.getElementById('inquiry-form').requestSubmit(), 'send'");
     const reference = await waitFor(
       "document.getElementById('thanks').hidden ? '' : document.getElementById('ref-code').textContent",
       "tumbler confirmation",
@@ -382,4 +382,163 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
   } finally {
     await send("Emulation.clearDeviceMetricsOverride");
   }
+});
+
+test("the two paths sit under what we customize and the quote path focuses the form", async () => {
+  await send("Page.navigate", { url: `${base}/` });
+  await waitFor(
+    "document.getElementById('path-choice') && document.getElementById('photo-count') && document.getElementById('photo-count').textContent.includes('No photos') ? 'ready' : ''",
+    "home with paths",
+  );
+  const order = await evaluate(`(() => {
+    const offer = document.getElementById('offer-title');
+    const choice = document.getElementById('path-choice');
+    const form = document.getElementById('inquiry-form');
+    const browse = choice.querySelector('a[href="/price-list"]');
+    const skip = choice.querySelector('a[href="#inquiry-form"]');
+    const offerFirst = (offer.compareDocumentPosition(choice) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const formAfter = (choice.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const outsideForm = !form.contains(choice);
+    const visible = browse.getBoundingClientRect().height > 40 && skip.getBoundingClientRect().height > 40;
+    const labels = browse.querySelector('strong').textContent + '|' + skip.querySelector('strong').textContent;
+    const expected = 'Browse the price list|Skip pricing \\u2014 just send in my request for a quote';
+    return offerFirst && formAfter && outsideForm && visible && labels === expected ? 'ready' : labels;
+  })()`);
+  assert.equal(order, "ready");
+
+  await evaluate(`document.querySelector('#path-choice a[href="#inquiry-form"]').click()`);
+  const focused = await waitFor(
+    `(() => {
+      const form = document.getElementById('inquiry-form');
+      if (!form || document.activeElement !== form) return '';
+      const top = form.getBoundingClientRect().top;
+      return location.hash === '#inquiry-form' && top < 220 && top > -40 ? 'focused' : '';
+    })()`,
+    "inquiry form focus",
+  );
+  assert.equal(focused, "focused");
+});
+
+test("the price list calculator, adult filter, and quote button work on a phone-sized screen", async () => {
+  await send("Page.navigate", { url: `${base}/price-list` });
+  await waitFor("document.documentElement.dataset.priceList === 'ready' ? 'ready' : ''", "price list script");
+  assert.equal(await evaluate("document.getElementById('apparel-base').textContent"), "$25");
+  assert.equal(await evaluate("document.getElementById('apparel-each').textContent"), "$25");
+  assert.equal(await evaluate("document.getElementById('apparel-total').textContent"), "$25");
+  assert.equal(await evaluate("document.getElementById('group-callout').innerText.includes('orders of 12 or more')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('Phone or Email only')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('no texting')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('844-979-7283')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('info@handhemporium.com')"), true);
+
+  await evaluate(`(() => {
+    const quantity = document.getElementById('apparel-quantity');
+    quantity.value = '12';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    return document.getElementById('apparel-total').textContent;
+  })()`);
+  assert.equal(await evaluate("document.getElementById('apparel-total').textContent"), "$300");
+  assert.equal(await evaluate("document.getElementById('apparel-group-note').hidden"), false);
+
+  await evaluate(`(() => {
+    const pick = (name, value) => {
+      const input = document.querySelector('#apparel-estimate input[name="' + name + '"][value="' + value + '"]');
+      input.checked = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const setSelect = (id, value) => {
+      const input = document.getElementById(id);
+      input.value = value;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    pick('apparelMethod', 'sublimation');
+    setSelect('apparel-garment', 'full_zip');
+    setSelect('apparel-size', '4xl');
+    const quantity = document.getElementById('apparel-quantity');
+    quantity.value = '2';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const id of ['addon-full-back', 'addon-name', 'addon-design', 'addon-rush']) {
+      const input = document.getElementById(id);
+      input.checked = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return 'set';
+  })()`);
+  assert.equal(await evaluate("document.getElementById('apparel-base').textContent"), "$63");
+  assert.equal(await evaluate("document.getElementById('apparel-each').textContent"), "$76\u2013$80");
+  assert.equal(await evaluate("document.getElementById('apparel-total').textContent"), "$182\u2013$220");
+  assert.equal(await evaluate("document.getElementById('apparel-group-note').hidden"), true);
+
+  await evaluate(`(() => {
+    for (const id of ['addon-full-back', 'addon-name', 'addon-design', 'addon-rush']) {
+      const input = document.getElementById(id);
+      input.checked = false;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const quantity = document.getElementById('apparel-quantity');
+    quantity.value = '1';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    const youth = document.querySelector('#apparel-estimate input[name="apparelCategory"][value="youth"]');
+    youth.checked = true;
+    youth.dispatchEvent(new Event('change', { bubbles: true }));
+    const htv = document.querySelector('#apparel-estimate input[name="apparelMethod"][value="htv"]');
+    htv.checked = true;
+    htv.dispatchEvent(new Event('change', { bubbles: true }));
+    return document.getElementById('apparel-garment').value;
+  })()`);
+  assert.equal(await evaluate("document.getElementById('apparel-garment').value"), "infant_bodysuit");
+  assert.equal(await evaluate("document.getElementById('apparel-size-field').hidden"), true);
+  assert.equal(await evaluate("document.getElementById('apparel-base').textContent"), "$15");
+  assert.equal(await evaluate("document.getElementById('apparel-each').textContent"), "$15");
+  assert.equal(await evaluate("document.getElementById('apparel-total').textContent"), "$15");
+
+  await evaluate(`document.querySelector('#adult-filter button[data-filter="dtf"]').click()`);
+  assert.equal(await evaluate("document.getElementById('price-dtf').hidden"), false);
+  assert.equal(await evaluate("document.getElementById('price-sublimation').hidden"), true);
+  assert.equal(await evaluate("document.getElementById('price-htv').hidden"), true);
+  assert.equal(await evaluate("document.getElementById('price-youth').hidden"), false);
+  assert.equal(
+    await evaluate(`document.querySelector('#adult-filter button[data-filter="dtf"]').getAttribute('aria-pressed')`),
+    "true",
+  );
+  await evaluate(`document.querySelector('#adult-filter button[data-filter="all"]').click()`);
+  assert.equal(await evaluate("document.getElementById('price-sublimation').hidden"), false);
+  assert.equal(await evaluate("document.getElementById('price-htv').hidden"), false);
+
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  try {
+    const overflow = await evaluate(
+      "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1 ? 'ok' : String(document.documentElement.scrollWidth)",
+    );
+    assert.equal(overflow, "ok");
+    const quote = await evaluate(`(() => {
+      const link = document.getElementById('start-quote-top');
+      const bottom = document.getElementById('start-quote-bottom');
+      return link.textContent === 'Start a Custom Quote Request' && bottom.textContent === 'Start a Custom Quote Request' && link.getBoundingClientRect().width > 200 ? 'shown' : link.textContent;
+    })()`);
+    assert.equal(quote, "shown");
+  } finally {
+    await send("Emulation.clearDeviceMetricsOverride");
+  }
+
+  await send("Page.navigate", { url: `${base}/#inquiry-form` });
+  const focused = await waitFor(
+    `(() => {
+      try {
+        const form = document.getElementById('inquiry-form');
+        if (!form || document.activeElement !== form) return '';
+        const top = form.getBoundingClientRect().top;
+        return location.pathname === '/' && location.hash === '#inquiry-form' && top < 220 && top > -40 ? 'focused' : '';
+      } catch (error) {
+        return '';
+      }
+    })()`,
+    "return to inquiry form",
+  );
+  assert.equal(focused, "focused");
 });
