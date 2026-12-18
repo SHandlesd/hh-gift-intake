@@ -10,8 +10,7 @@ export const GIFT_TYPES = [
 
 export const CONTACT_METHODS = [
   { value: "email", label: "Email", hint: "A written reply you can keep" },
-  { value: "text", label: "Text", hint: "A short note on your phone" },
-  { value: "phone", label: "Phone", hint: "A real conversation" },
+  { value: "phone", label: "Phone", hint: "A phone call" },
 ];
 
 export const DELIVERY_METHODS = [
@@ -48,11 +47,13 @@ export const QUANTITIES = [
 ];
 
 export const THEMES = [
-  { value: "classic", label: "Classic Christmas", hint: "Red, green, tartan, traditional" },
+  { value: "classic", label: "Classic & Timeless", hint: "Traditional, tailored, enduring" },
   { value: "farmhouse", label: "Cozy Farmhouse / Rustic", hint: "Wood, cream, and soft plaids" },
   { value: "modern", label: "Modern & Minimal", hint: "Clean lines and quiet color" },
   { value: "glam", label: "Glam / Gold & Ivory", hint: "Shine, ribbon, a little luxury" },
+  { value: "romantic", label: "Romantic / Floral", hint: "Blooms, blush, and soft ribbon" },
   { value: "whimsical", label: "Whimsical / Fun", hint: "Playful, colorful, unexpected" },
+  { value: "seasonal", label: "Seasonal / Holiday", hint: "Christmas and other holidays" },
   { value: "custom", label: "Custom / Other", hint: "Something uniquely theirs" },
 ];
 

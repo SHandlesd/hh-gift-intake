@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b3a2e">
-  <meta name="description" content="Tell H & H Emporium & Designs about the custom Christmas gift you have in mind. Share ideas, photos, timing, and budget.">
-  <title>Christmas Custom Gift Request · H & H Emporium & Designs</title>
+  <meta name="description" content="Tell H & H Emporium & Designs about the custom gift you have in mind — a birthday, wedding, thank-you, holiday, or any occasion. Share ideas, photos, timing, and budget.">
+  <title>Custom Gift Intake · H & H Emporium & Designs</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>
     (function () {
@@ -23,11 +23,11 @@
   <header class="top">
     <div class="wrap top-inner">
       <div class="brand">
-        <span class="crest" aria-hidden="true">H&amp;H</span>
-        <span class="brand-text">
-          <span class="brand-name">H &amp; H Emporium &amp; Designs</span>
-          <span class="brand-sub">Christmas custom gifts</span>
-        </span>
+        <img class="logo" src="/hh-logo.png" alt="H &amp; H Emporium &amp; Designs">
+      </div>
+      <div class="shop-contact">
+        <a href="tel:8449797283">844-979-7283</a>
+        <a href="mailto:info@handhemporium.com">info@handhemporium.com</a>
       </div>
     </div>
   </header>
@@ -35,21 +35,29 @@
   <main class="wrap" id="top">
     <div class="layout" id="layout">
       <aside class="intro">
-        <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Made to order, just for you</p>
-        <h1>A gift, <em>made for them.</em></h1>
-        <p class="lede">Tell Shelby who it’s for, what you’re imagining, and when you need it. She’ll write back personally — with ideas, timing, and a quote — before anything is made.</p>
+        <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Custom gift intake</p>
+        <h1>Custom gifts, <em>made for them.</em></h1>
+        <p class="lede">Birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, and holidays. Tell Shelby who it’s for, what you’re imagining, and when you need it. She’ll write back personally — by email or phone — with ideas, timing, and a quote, before anything is made.</p>
         <div class="next-card">
           <h2>What happens next</h2>
           <ol>
-            <li><span>01</span><p>You share the person, the idea, and any photos you love.</p></li>
-            <li><span>02</span><p>Shelby replies by email, text, or a phone call.</p></li>
+            <li><span>01</span><p>You share the person, the occasion, and any photos you love.</p></li>
+            <li><span>02</span><p>Shelby replies by email or a phone call.</p></li>
             <li><span>03</span><p>When it feels right, she makes the gift and gets it to you.</p></li>
           </ol>
+          <p class="hint">Ordering for Christmas? Mark <strong>Christmas Rush</strong> at the top of the form.</p>
         </div>
       </aside>
 
       <div class="composer">
         <form id="request" class="sheet" novalidate>
+          <label class="rush-card">
+            <input type="checkbox" name="christmasRush" value="yes">
+            <span>
+              <strong>Christmas Rush</strong>
+              <small>For holiday rush orders. Shelby will look at your date first and tell you honestly what she can finish before Christmas.</small>
+            </span>
+          </label>
           <nav class="steps" aria-label="Form sections">
             <a href="#contact">Contact</a>
             <a href="#gift">The gift</a>
@@ -87,12 +95,12 @@
             <div class="field">
               <label for="phone">Phone number</label>
               <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" aria-describedby="phone-note phone-error">
-              <p class="hint" id="phone-note">Helpful if you have it. Required only if you prefer a text or a call.</p>
+              <p class="hint" id="phone-note">Helpful if you have it. Required only if you prefer a phone call.</p>
               <p class="field-error" id="phone-error" hidden></p>
             </div>
             <fieldset id="field-contactMethod" data-field="contactMethod" tabindex="-1" aria-describedby="contactMethod-error">
               <legend>Preferred contact <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
-              <div class="choices cols-3"><!--CHOICES:contactMethod--></div>
+              <div class="choices cols-2"><!--CHOICES:contactMethod--></div>
               <p class="field-error" id="contactMethod-error" hidden></p>
             </fieldset>
           </section>
@@ -117,7 +125,7 @@
             </div>
             <div class="field">
               <label for="recipientNotes">Recipient and occasion</label>
-              <textarea id="recipientNotes" name="recipientNotes" rows="3" maxlength="2000" placeholder="My mom, for Christmas morning. She collects snowmen and drinks tea all day."></textarea>
+              <textarea id="recipientNotes" name="recipientNotes" rows="3" maxlength="2000" placeholder="My sister, for her birthday. She gardens, drinks tea, and loves a handwritten note."></textarea>
             </div>
             <div class="field">
               <label for="personalization">Personalization</label>
@@ -126,7 +134,7 @@
             </div>
             <div class="field">
               <label for="description">Describe the gift <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></label>
-              <textarea id="description" name="description" rows="5" maxlength="4000" placeholder="Matching 20oz tumblers for my three sisters, with their married initials and a small holly sprig." aria-describedby="description-error"></textarea>
+              <textarea id="description" name="description" rows="5" maxlength="4000" placeholder="Matching tumblers for a bridal party, with each name and a small floral sprig." aria-describedby="description-error"></textarea>
               <p class="field-error" id="description-error" hidden></p>
             </div>
           </section>
@@ -260,10 +268,10 @@
             </div>
             <div class="field">
               <label for="colors">Preferred colors and palette</label>
-              <input id="colors" name="colors" type="text" maxlength="160" placeholder="Forest green, cream, and a touch of gold">
+              <input id="colors" name="colors" type="text" maxlength="160" placeholder="Sage, cream, and warm charcoal">
             </div>
             <fieldset id="field-theme" data-field="theme" tabindex="-1">
-              <legend>Style and holiday theme</legend>
+              <legend>Style and theme</legend>
               <div class="choices cols-2"><!--CHOICES:theme--></div>
             </fieldset>
             <div class="field" id="theme-other" hidden>
@@ -302,7 +310,12 @@
       <div class="thanks-card">
         <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Request received</p>
         <h2 id="thanks-title" tabindex="-1">It’s with Shelby now.</h2>
-        <p class="lede">Keep this reference handy. She’ll reply by your preferred method to talk through the details. Nothing is made or charged until then.</p>
+        <p class="lede">Keep this reference handy. She’ll reply by email or phone to talk through the details. Nothing is made or charged until then.</p>
+        <p class="fine-print">You can also reach H &amp; H Emporium &amp; Designs directly.</p>
+        <p class="shop-contact">
+          <a href="tel:8449797283">844-979-7283</a>
+          <a href="mailto:info@handhemporium.com">info@handhemporium.com</a>
+        </p>
         <p class="ref-label">Your reference</p>
         <p class="ref-code" id="ref-code"></p>
         <dl class="facts thanks-facts" id="thanks-facts"></dl>
@@ -312,7 +325,7 @@
   </main>
 
   <footer class="wrap site-foot">
-    <p>H &amp; H Emporium &amp; Designs</p>
+    <p>H &amp; H Emporium &amp; Designs <span class="shop-contact foot-contact"><a href="tel:8449797283">844-979-7283</a><a href="mailto:info@handhemporium.com">info@handhemporium.com</a></span></p>
     <a class="back-home" href="https://handhemporium.com">Back to handhemporium.com</a>
   </footer>
   <script src="/form.js" defer></script>

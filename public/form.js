@@ -1,3 +1,4 @@
+const PAGE_TITLE = "Custom Gift Intake · H & H Emporium & Designs";
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXT = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
@@ -59,9 +60,9 @@ function syncConditional() {
 
   const method = document.querySelector('input[name="contactMethod"]:checked')?.value;
   document.getElementById("phone-note").textContent =
-    method === "text" || method === "phone"
-      ? "Required for a text or a call."
-      : "Helpful if you have it. Required only if you prefer a text or a call.";
+    method === "phone"
+      ? "Required for a phone call."
+      : "Helpful if you have it. Required only if you prefer a phone call.";
   reportFrameHeight();
 }
 
@@ -266,8 +267,8 @@ function validateLocal() {
   if (!method) errors.contactMethod = "Please choose how you would like Shelby to reply.";
   const phone = fieldValue("phone");
   const digits = phone.replace(/\D/g, "");
-  if ((method === "text" || method === "phone") && !phone) {
-    errors.phone = "Please add a phone number for a text or a call.";
+  if (method === "phone" && !phone) {
+    errors.phone = "Please add a phone number for a call.";
   } else if (phone && (digits.length < 7 || digits.length > 15)) {
     errors.phone = "Please check that phone number.";
   }
@@ -332,6 +333,7 @@ function showThanks(data) {
     const gifts = inquiry.request.giftTypeLabels.join(", ");
     addFact(list, "Name", inquiry.contact.name);
     addFact(list, "Reply by", inquiry.contact.preferredMethodLabel);
+    if (inquiry.christmasRush) addFact(list, "Timing", "Christmas Rush");
     addFact(list, "Gift", gifts);
     addFact(list, "Delivery", inquiry.delivery.methodLabel);
     addFact(list, "Budget", `${inquiry.budget.tierLabel} · ${inquiry.budget.scopeLabel}`);
@@ -397,7 +399,7 @@ document.getElementById("another").addEventListener("click", () => {
   syncConditional();
   thanks.hidden = true;
   layout.hidden = false;
-  document.title = "Christmas Custom Gift Request · H & H Emporium & Designs";
+  document.title = PAGE_TITLE;
   document.getElementById("name").focus();
   window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   reportFrameHeight();
