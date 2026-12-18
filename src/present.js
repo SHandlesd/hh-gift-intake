@@ -3,10 +3,13 @@ import {
   BUDGETS,
   CONTACT_METHODS,
   DELIVERY_METHODS,
-  GIFT_TYPES,
+  DESIGN_READINESS,
+  ITEM_SOURCES,
   QUANTITIES,
   THEMES,
   WRAPPING,
+  giftTypeLabel,
+  isLegacyPayload,
   labelFor,
 } from "./catalog.js";
 
@@ -35,9 +38,46 @@ export function daysUntil(iso) {
   return Math.round((target - today) / 86400000);
 }
 
+function presentTumbler(tumbler) {
+  if (!tumbler || typeof tumbler !== "object" || !Number.isFinite(tumbler.totalPrice)) return null;
+  return {
+    estimateOnly: true,
+    disclaimer: tumbler.disclaimer || "Estimate only — final quote confirmed by Shelby.",
+    market: tumbler.market || "",
+    summary: tumbler.summary || "",
+    summaryText: tumbler.summaryText || "",
+    size: tumbler.size || "",
+    sizeLabel: tumbler.sizeLabel || "",
+    customSize: Boolean(tumbler.customSize),
+    sizeNote: tumbler.sizeNote || "",
+    finish: tumbler.finish || "",
+    finishLabel: tumbler.finishLabel || "",
+    finishPrice: tumbler.finishPrice,
+    glitter: Boolean(tumbler.glitter),
+    glitterPrice: tumbler.glitterPrice || 0,
+    rhinestones: tumbler.rhinestones || "none",
+    rhinestonesLabel: tumbler.rhinestonesLabel || "",
+    rhinestonesPrice: tumbler.rhinestonesPrice || 0,
+    monogram: Boolean(tumbler.monogram),
+    monogramPrice: tumbler.monogramPrice || 0,
+    addOns: Array.isArray(tumbler.addOns) ? tumbler.addOns : [],
+    quantity: tumbler.quantity,
+    unitPrice: tumbler.unitPrice,
+    totalPrice: tumbler.totalPrice,
+    unitLabel: tumbler.unitLabel || "",
+    totalLabel: tumbler.totalLabel || "",
+    groupDiscount: Boolean(tumbler.groupDiscount),
+    groupNote: tumbler.groupNote || "",
+    extraCraftTime: Boolean(tumbler.extraCraftTime),
+    craftNote: tumbler.craftNote || "",
+  };
+}
+
 export function toInquiry(record, origin, { internal = false } = {}) {
   const payload = record.payload;
   const delivery = payload.delivery;
+  const details = payload.details || {};
+  const originalLabels = isLegacyPayload(payload);
   const address =
     delivery.method === "pickup"
       ? null
@@ -63,7 +103,7 @@ export function toInquiry(record, origin, { internal = false } = {}) {
     },
     request: {
       giftTypes: payload.request.giftTypes,
-      giftTypeLabels: payload.request.giftTypes.map((value) => labelFor(GIFT_TYPES, value)),
+      giftTypeLabels: payload.request.giftTypes.map((value) => giftTypeLabel(value, { original: originalLabels })),
       giftTypeOther: payload.request.giftTypeOther || "",
       recipientNotes: payload.request.recipientNotes || "",
       personalization: payload.request.personalization || "",
@@ -86,17 +126,25 @@ export function toInquiry(record, origin, { internal = false } = {}) {
       note: payload.budget.note || "",
     },
     details: {
-      quantityMode: payload.details.quantityMode,
-      quantityExact: payload.details.quantityExact,
-      quantityLabel: quantityLabel(payload.details.quantityMode, payload.details.quantityExact),
-      colors: payload.details.colors || "",
-      theme: payload.details.theme || "",
-      themeLabel: labelFor(THEMES, payload.details.theme),
-      themeOther: payload.details.themeOther || "",
-      eventDate: payload.details.eventDate || "",
-      eventDateLabel: formatDay(payload.details.eventDate),
-      anythingElse: payload.details.anythingElse || "",
+      quantityMode: details.quantityMode,
+      quantityExact: details.quantityExact,
+      quantityLabel: quantityLabel(details.quantityMode, details.quantityExact),
+      colors: details.colors || "",
+      theme: details.theme || "",
+      themeLabel: labelFor(THEMES, details.theme),
+      themeOther: details.themeOther || "",
+      eventDate: details.eventDate || "",
+      eventDateLabel: formatDay(details.eventDate),
+      anythingElse: details.anythingElse || "",
+      designReadiness: details.designReadiness || "",
+      designReadinessLabel: labelFor(DESIGN_READINESS, details.designReadiness),
+      itemSource: details.itemSource || "",
+      itemSourceLabel: labelFor(ITEM_SOURCES, details.itemSource),
+      apparelNotes: details.apparelNotes || "",
+      hatNotes: details.hatNotes || "",
+      bannerNotes: details.bannerNotes || "",
     },
+    tumbler: presentTumbler(payload.tumbler),
     images: record.images.map((image) => ({
       fileName: image.original_name,
       storedName: image.stored_name,

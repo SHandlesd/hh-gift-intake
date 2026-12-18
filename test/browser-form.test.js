@@ -265,3 +265,121 @@ test("a photo over 10 MB is kept off the request until the warning is dismissed"
     "No photos attached yet.",
   );
 });
+
+test("the catalog, tumbler calculator, and project notes work on a phone-sized screen", async () => {
+  await resetForm();
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  try {
+    const catalog = await evaluate(`(() => {
+      const text = document.body.innerText;
+      return [
+        "What we customize",
+        "Vinyl Banners",
+        "Custom Tumblers & Drinkware",
+        "Hats & Headwear",
+        "Journals & Bookmarks",
+        "Laser Engraving & 3D Printing",
+        "Nothing goes into production",
+      ].every((label) => text.includes(label)) && !text.includes("Custom apparel & totes") ? "catalog" : text.slice(0, 200);
+    })()`);
+    assert.equal(catalog, "catalog");
+    assert.equal(await evaluate("document.getElementById('tumbler-calc').hidden"), true);
+
+    await evaluate("document.getElementById('tumbler-toggle').click(), 'open'");
+    await waitFor("document.getElementById('tumbler-calc').hidden ? '' : 'open'", "tumbler calculator");
+    assert.equal(await evaluate("document.getElementById('tumbler-total').textContent"), "$25");
+    assert.equal(await evaluate("document.getElementById('tumbler-each').textContent"), "$25 each");
+
+    await evaluate(`(() => {
+      const pick = (name, value) => {
+        const input = document.querySelector('#tumbler-calc input[name="' + name + '"][value="' + value + '"]');
+        input.checked = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      pick("tumblerSize", "custom");
+      pick("tumblerFinish", "laser");
+      pick("tumblerRhinestones", "accent");
+      const glitter = document.getElementById("tumblerGlitter");
+      glitter.checked = true;
+      glitter.dispatchEvent(new Event("change", { bubbles: true }));
+      const monogram = document.getElementById("tumblerMonogram");
+      monogram.checked = true;
+      monogram.dispatchEvent(new Event("change", { bubbles: true }));
+      const quantity = document.getElementById("tumblerQuantity");
+      quantity.value = "12";
+      quantity.dispatchEvent(new Event("input", { bubbles: true }));
+      const gift = (value) => {
+        const input = document.querySelector('input[name="giftTypes"][value="' + value + '"]');
+        input.checked = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      gift("apparel");
+      gift("hats");
+      gift("vinyl");
+      return "set";
+    })()`);
+    assert.equal(await evaluate("document.getElementById('tumbler-total').textContent"), "$840");
+    assert.equal(await evaluate("document.getElementById('tumbler-each').textContent"), "$70 each");
+    assert.equal(await evaluate("document.getElementById('tumbler-size-note').hidden"), false);
+    assert.equal(await evaluate("document.getElementById('tumbler-group-note').hidden"), false);
+    assert.equal(await evaluate("document.getElementById('tumbler-craft-note').hidden"), false);
+    assert.equal(await evaluate("document.getElementById('apparel-notes').hidden"), false);
+    assert.equal(await evaluate("document.getElementById('hat-notes').hidden"), false);
+    assert.equal(await evaluate("document.getElementById('banner-notes').hidden"), false);
+    const overflow = await evaluate(
+      "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1 ? 'ok' : String(document.documentElement.scrollWidth)",
+    );
+    assert.equal(overflow, "ok");
+
+    await fillRequired();
+    await evaluate(`(() => {
+      const set = (id, value) => {
+        const input = document.getElementById(id);
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      set("apparelNotes", "Two adult large");
+      set("hatNotes", "Stone dad hats");
+      set("bannerNotes", "2 ft by 4 ft, indoor");
+      const design = document.querySelector('input[name="designReadiness"][value="artwork"]');
+      design.checked = true;
+      design.dispatchEvent(new Event("change", { bubbles: true }));
+      const source = document.querySelector('input[name="itemSource"][value="customer"]');
+      source.checked = true;
+      source.dispatchEvent(new Event("change", { bubbles: true }));
+      return "details";
+    })()`);
+    await evaluate("document.getElementById('ref-code').textContent = ''");
+    await evaluate("document.getElementById('thanks').hidden = true");
+    await evaluate("document.getElementById('request').requestSubmit(), 'send'");
+    const reference = await waitFor(
+      "document.getElementById('thanks').hidden ? '' : document.getElementById('ref-code').textContent",
+      "tumbler confirmation",
+    );
+    const thanks = await evaluate("document.getElementById('thanks-tumbler').innerText");
+    assert.match(thanks, /\$70 each · \$840 estimated total/);
+    assert.match(thanks, /Estimate only/);
+    assert.match(thanks, /group\/team discount/);
+    const facts = await evaluate("document.getElementById('thanks-facts').innerText");
+    assert.match(facts, /Two adult large/);
+    assert.match(facts, /Stone dad hats/);
+    assert.match(facts, /2 ft by 4 ft, indoor/);
+    assert.match(facts, /artwork \/ a logo ready/);
+    assert.match(facts, /providing my own item/);
+
+    const payload = await (await fetch(`${base}/api/submissions/${reference}`)).json();
+    assert.equal(payload.submission.tumbler.totalPrice, 840);
+    assert.equal(payload.submission.tumbler.finish, "laser");
+    assert.equal(payload.submission.tumbler.rhinestones, "accent");
+    assert.equal(payload.submission.details.apparelNotes, "Two adult large");
+    assert.equal(payload.submission.details.bannerNotes, "2 ft by 4 ft, indoor");
+    assert.equal(payload.submission.images.length, 0);
+  } finally {
+    await send("Emulation.clearDeviceMetricsOverride");
+  }
+});

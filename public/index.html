@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b3a2e">
-  <meta name="description" content="Tell H & H Emporium & Designs about the custom gift you have in mind — a birthday, wedding, thank-you, holiday, or any occasion. Share ideas, photos, timing, and budget.">
+  <meta name="description" content="H & H Emporium & Designs customizes tumblers, apparel, hats, totes, journals, banners, engraving, and more. Share your idea, photos, timing, and budget.">
   <title>Custom Gift Intake · H & H Emporium & Designs</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>
@@ -33,11 +33,27 @@
   </header>
 
   <main class="wrap" id="top">
+    <div class="hero-intro">
+      <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Custom gift intake</p>
+      <h1>Custom gifts, <em>made for them.</em></h1>
+      <p class="lede">Birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, and holidays. Tell Shelby who it’s for, what you’re imagining, and when you need it. She’ll write back personally — by email or phone — with ideas, timing, and a quote, before anything is made.</p>
+      <section class="offer-strip" aria-labelledby="offer-title">
+        <h2 id="offer-title">What we customize</h2>
+        <p>More than apparel — drinkware, gifts, signs, and pieces made just for them.</p>
+        <ul class="offer-list">
+          <li>Apparel</li>
+          <li>Tumblers</li>
+          <li>Hats</li>
+          <li>Totes</li>
+          <li>Journals</li>
+          <li>3D Printing</li>
+          <li>Laser Engraving</li>
+          <li>Vinyl Banners &amp; more</li>
+        </ul>
+      </section>
+    </div>
     <div class="layout" id="layout">
       <aside class="intro">
-        <p class="eyebrow"><span class="diamond" aria-hidden="true"></span> Custom gift intake</p>
-        <h1>Custom gifts, <em>made for them.</em></h1>
-        <p class="lede">Birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, and holidays. Tell Shelby who it’s for, what you’re imagining, and when you need it. She’ll write back personally — by email or phone — with ideas, timing, and a quote, before anything is made.</p>
         <div class="next-card">
           <h2>What happens next</h2>
           <ol>
@@ -122,6 +138,33 @@
               <label for="giftTypeOther">What else do you have in mind?</label>
               <input id="giftTypeOther" name="giftTypeOther" type="text" maxlength="160" aria-describedby="giftTypeOther-error">
               <p class="field-error" id="giftTypeOther-error" hidden></p>
+            </div>
+            <!--TUMBLER_CALCULATOR-->
+            <fieldset id="field-designReadiness" data-field="designReadiness" tabindex="-1" aria-describedby="designReadiness-error">
+              <legend>Design readiness <span class="optional">optional</span></legend>
+              <div class="choices pills"><!--CHOICES:designReadiness--></div>
+              <p class="field-error" id="designReadiness-error" hidden></p>
+            </fieldset>
+            <fieldset id="field-itemSource" data-field="itemSource" tabindex="-1" aria-describedby="itemSource-error">
+              <legend>Who supplies the blank item? <span class="optional">optional</span></legend>
+              <div class="choices pills"><!--CHOICES:itemSource--></div>
+              <p class="hint">Most orders start with an item from H &amp; H. Choose the second option if you are bringing your own.</p>
+              <p class="field-error" id="itemSource-error" hidden></p>
+            </fieldset>
+            <div class="field" id="apparel-notes" hidden>
+              <label for="apparelNotes">Sizes and garment notes <span class="optional">optional</span></label>
+              <textarea id="apparelNotes" name="apparelNotes" rows="2" maxlength="400" placeholder="Youth vs. adult, 2XL+, or a brand you like" aria-describedby="apparelNotes-error"></textarea>
+              <p class="field-error" id="apparelNotes-error" hidden></p>
+            </div>
+            <div class="field" id="hat-notes" hidden>
+              <label for="hatNotes">Hat style and colors <span class="optional">optional</span></label>
+              <textarea id="hatNotes" name="hatNotes" rows="2" maxlength="400" placeholder="Trucker, dad hat, beanie, patch, and colors" aria-describedby="hatNotes-error"></textarea>
+              <p class="field-error" id="hatNotes-error" hidden></p>
+            </div>
+            <div class="field" id="banner-notes" hidden>
+              <label for="bannerNotes">Banner size and where it will hang <span class="optional">optional</span></label>
+              <textarea id="bannerNotes" name="bannerNotes" rows="2" maxlength="400" placeholder="About 2 ft × 6 ft, outdoor, for a birthday backdrop" aria-describedby="bannerNotes-error"></textarea>
+              <p class="field-error" id="bannerNotes-error" hidden></p>
             </div>
             <div class="field">
               <label for="recipientNotes">Recipient and occasion</label>
@@ -301,7 +344,7 @@
             <button class="button-primary" type="submit" id="submit-btn">
               <span class="btn-label">Send my request</span>
             </button>
-            <p class="fine-print">Sending this doesn’t place an order or a charge. Shelby will follow up before anything is made.</p>
+            <p class="reassure">Nothing goes into production until Shelby confirms the final quote and you approve the design proof (and the deposit, if one is required).</p>
           </div>
         </form>
       </div>
@@ -320,6 +363,7 @@
         <p class="ref-label">Your reference</p>
         <p class="ref-code" id="ref-code"></p>
         <p id="thanks-warning" class="banner" hidden></p>
+        <div class="thanks-tumbler" id="thanks-tumbler" hidden></div>
         <dl class="facts thanks-facts" id="thanks-facts"></dl>
         <button type="button" class="button-ghost" id="another">Send another request</button>
       </div>

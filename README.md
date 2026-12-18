@@ -1,6 +1,8 @@
 # H & H Emporium & Designs — Custom gift intake
 
-The year-round request form for custom orders: birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, holidays, and anything in between. Prospects describe the gift, attach inspiration photos, and choose delivery, budget, and timing. A **Christmas Rush** option flags holiday rush orders. Shelby reviews everything on the studio desk.
+The year-round request form for custom orders: birthdays, weddings, anniversaries, housewarmings, thank-yous, corporate gifts, holidays, and anything in between. Prospects can choose tumblers, apparel, hats, totes, journals, laser engraving and 3D printing, vinyl banners, keepsakes, or something else. A tumbler calculator gives Millington / Memphis starter pricing — glitter, rhinestones, engraving, and a name — and labels it as an estimate until Shelby confirms the quote. They can also say whether artwork is ready and who is supplying the blank item. Inspiration photos, delivery, budget, and timing stay on the same form. A **Christmas Rush** option flags holiday rush orders. Shelby reviews everything on the studio desk.
+
+Older saved requests keep working. Categories the form used to offer (`decor`, `baskets`, `ornaments`, and the earlier labels for tumblers, apparel, and engraving) still display on the studio desk.
 
 The public form is `/`. No login is required. The form may be emailed as a link or placed in an iframe on [handhemporium.com](https://handhemporium.com). It does not send `X-Frame-Options` or a `frame-ancestors` restriction. When the form is opened on its own, the footer includes a link back to the shop. That link hides itself inside an iframe.
 
@@ -48,6 +50,11 @@ Optional `WEBHOOK_SECRET`:
     "delivery": {},
     "budget": {},
     "details": {},
+    "tumbler": {
+      "estimateOnly": true,
+      "summary": "$70 each · $140 estimated total",
+      "summaryText": "Custom tumbler estimate (estimate only — final quote confirmed by Shelby.)\n..."
+    },
     "images": [{ "fileName": "idea.jpg", "url": "https://example.com/uploads/HH-2026-AB3K/a1b2c3d4.jpg", "downloadUrl": "https://example.com/uploads/HH-2026-AB3K/a1b2c3d4.jpg?download=1" }],
     "links": {}
   }

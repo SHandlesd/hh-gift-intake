@@ -1,16 +1,19 @@
 import {
+  ACCEPTED_GIFT_TYPES,
   BUDGET_SCOPES,
   BUDGETS,
   CONTACT_METHODS,
   DELIVERY_METHODS,
-  GIFT_TYPES,
+  DESIGN_READINESS,
+  ITEM_SOURCES,
   QUANTITIES,
   THEMES,
   WRAPPING,
 } from "./catalog.js";
+import { tumblerFromFields, tumblerRequested } from "./tumbler.js";
 
 const KNOWN = {
-  giftTypes: new Set(GIFT_TYPES.map((item) => item.value)),
+  giftTypes: new Set(ACCEPTED_GIFT_TYPES),
   contactMethod: new Set(CONTACT_METHODS.map((item) => item.value)),
   deliveryMethod: new Set(DELIVERY_METHODS.map((item) => item.value)),
   wrapping: new Set(WRAPPING.map((item) => item.value)),
@@ -18,6 +21,8 @@ const KNOWN = {
   budgetScope: new Set(BUDGET_SCOPES.map((item) => item.value)),
   quantityMode: new Set(QUANTITIES.map((item) => item.value)),
   theme: new Set(THEMES.map((item) => item.value)),
+  designReadiness: new Set(DESIGN_READINESS.map((item) => item.value)),
+  itemSource: new Set(ITEM_SOURCES.map((item) => item.value)),
 };
 
 function asList(value) {
@@ -28,6 +33,13 @@ function asList(value) {
 
 function clean(value) {
   return String(value ?? "").replace(/\r\n/g, "\n").trim();
+}
+
+function noteFor(errors, raw, key, message, active) {
+  const value = clean(raw);
+  if (!active) return "";
+  if (value.length > 400) errors[key] = message;
+  return value;
 }
 
 function readFlag(raw) {
@@ -172,6 +184,45 @@ export function validateSubmission(fields) {
     errors.themeOther = "The style note is too long.";
   }
 
+  const designReadiness = clean(fields.designReadiness);
+  if (designReadiness && !KNOWN.designReadiness.has(designReadiness)) {
+    errors.designReadiness = "Please choose a design option from the list.";
+  }
+  const itemSourceRaw = clean(fields.itemSource);
+  const itemSource = itemSourceRaw || "studio";
+  if (itemSourceRaw && !KNOWN.itemSource.has(itemSourceRaw)) {
+    errors.itemSource = "Please tell us who is supplying the item.";
+  }
+
+  const apparelNotes = noteFor(
+    errors,
+    fields.apparelNotes,
+    "apparelNotes",
+    "The size note is a bit too long.",
+    giftTypes.includes("apparel"),
+  );
+  const hatNotes = noteFor(
+    errors,
+    fields.hatNotes,
+    "hatNotes",
+    "The hat note is a bit too long.",
+    giftTypes.includes("hats"),
+  );
+  const bannerNotes = noteFor(
+    errors,
+    fields.bannerNotes,
+    "bannerNotes",
+    "The banner note is a bit too long.",
+    giftTypes.includes("vinyl"),
+  );
+
+  let tumbler = null;
+  if (tumblerRequested(fields, giftTypes)) {
+    const parsed = tumblerFromFields(fields);
+    if (!parsed.ok) Object.assign(errors, parsed.errors);
+    else tumbler = parsed.quote;
+  }
+
   const eventDate = readDate(errors, fields.eventDate, "eventDate", "event date");
   const anythingElse = clean(fields.anythingElse);
   if (anythingElse.length > 4000) errors.anythingElse = "That note is too long.";
@@ -215,7 +266,13 @@ export function validateSubmission(fields) {
       themeOther: theme === "custom" ? themeOther : themeOther,
       eventDate,
       anythingElse,
+      designReadiness,
+      itemSource,
+      apparelNotes,
+      hatNotes,
+      bannerNotes,
     },
+    tumbler,
   };
 
   if (theme !== "custom") value.details.themeOther = "";

@@ -50,6 +50,7 @@ const photoCount = document.getElementById("photo-count");
 const layout = document.getElementById("layout");
 const thanks = document.getElementById("thanks");
 const state = { files: [], failures: [] };
+let tumblerManual = false;
 let preparingPhotos = 0;
 let photoSerial = 0;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,6 +79,59 @@ function fieldValue(id) {
   return element.value.trim();
 }
 
+function selectedPrice(name, fallback) {
+  const input = document.querySelector(`#tumbler-calc input[name="${name}"]:checked`);
+  const price = Number(input?.dataset.price);
+  return Number.isFinite(price) ? price : fallback;
+}
+
+function addonPrice(name) {
+  const input = document.querySelector(`#tumbler-calc input[name="${name}"]`);
+  if (!input?.checked) return 0;
+  const price = Number(input.dataset.price);
+  return Number.isFinite(price) ? price : 0;
+}
+
+function setNote(id, shown) {
+  const element = document.getElementById(id);
+  if (element) element.hidden = !shown;
+}
+
+function updateTumblerQuote() {
+  const calc = document.getElementById("tumbler-calc");
+  if (!calc) return;
+  const unit =
+    selectedPrice("tumblerFinish", 25) +
+    addonPrice("tumblerGlitter") +
+    selectedPrice("tumblerRhinestones", 0) +
+    addonPrice("tumblerMonogram");
+  const raw = document.getElementById("tumblerQuantity")?.value.trim() ?? "";
+  const quantity = /^\d{1,4}$/.test(raw) ? Number(raw) : 0;
+  const valid = quantity >= 1 && quantity <= 9999;
+  const each = document.getElementById("tumbler-each");
+  const total = document.getElementById("tumbler-total");
+  if (each) each.textContent = valid ? `$${unit} each` : "Enter a quantity to see the estimate";
+  if (total) total.textContent = valid ? `$${unit * quantity}` : "—";
+  const size = document.querySelector('#tumbler-calc input[name="tumblerSize"]:checked')?.value || "";
+  const stones = document.querySelector('#tumbler-calc input[name="tumblerRhinestones"]:checked')?.value || "none";
+  const glitter = Boolean(document.querySelector('#tumbler-calc input[name="tumblerGlitter"]')?.checked);
+  setNote("tumbler-size-note", size === "custom");
+  setNote("tumbler-group-note", valid && quantity >= 12);
+  setNote("tumbler-craft-note", glitter || stones !== "none");
+}
+
+function syncTumbler(gifts) {
+  const calc = document.getElementById("tumbler-calc");
+  const toggle = document.getElementById("tumbler-toggle");
+  const selected = gifts.includes("tumblers");
+  const open = selected || tumblerManual;
+  setShown(calc, open);
+  if (!toggle) return;
+  toggle.hidden = selected;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  toggle.textContent = tumblerManual ? "Hide tumbler estimate" : "Estimate a custom tumbler";
+}
+
 function syncConditional() {
   const delivery = document.querySelector('input[name="deliveryMethod"]:checked')?.value || "";
   const needsAddress = delivery === "local_delivery" || delivery === "shipping";
@@ -89,7 +143,13 @@ function syncConditional() {
       : "A nearby address Shelby can bring it to. She’ll confirm she can reach you.";
   document.getElementById("pickup-note").hidden = delivery !== "pickup";
 
-  setShown(document.getElementById("other-gift"), checkedValues("giftTypes").includes("other"));
+  const gifts = checkedValues("giftTypes");
+  setShown(document.getElementById("other-gift"), gifts.includes("other"));
+  syncTumbler(gifts);
+  setShown(document.getElementById("apparel-notes"), gifts.includes("apparel"));
+  setShown(document.getElementById("hat-notes"), gifts.includes("hats"));
+  setShown(document.getElementById("banner-notes"), gifts.includes("vinyl"));
+  updateTumblerQuote();
   setShown(
     document.getElementById("theme-other"),
     document.querySelector('input[name="theme"]:checked')?.value === "custom",
@@ -133,6 +193,10 @@ function clearErrors() {
 
 function showErrors(errors) {
   const keys = Object.keys(errors);
+  if (keys.some((key) => key.startsWith("tumbler"))) {
+    tumblerManual = true;
+    syncConditional();
+  }
   const summary = document.getElementById("error-summary");
   summary.hidden = false;
   summary.replaceChildren();
@@ -459,6 +523,13 @@ function validateLocal() {
   if (document.querySelector('input[name="theme"]:checked')?.value === "custom" && fieldValue("themeOther").length < 2) {
     errors.themeOther = "Tell us a little about the style you want.";
   }
+  const calc = document.getElementById("tumbler-calc");
+  if (calc && !calc.hidden) {
+    const count = Number(fieldValue("tumblerQuantity"));
+    if (!Number.isInteger(count) || count < 1 || count > 9999) {
+      errors.tumblerQuantity = "Please enter how many tumblers you need.";
+    }
+  }
   if (state.failures.length) errors.inspiration = state.failures[0];
   return errors;
 }
@@ -490,7 +561,35 @@ function showThanks(data) {
     addFact(list, "Delivery", inquiry.delivery.methodLabel);
     addFact(list, "Budget", `${inquiry.budget.tierLabel} · ${inquiry.budget.scopeLabel}`);
     addFact(list, "Needed by", inquiry.delivery.receiveByLabel);
+    addFact(list, "Design", inquiry.details?.designReadinessLabel);
+    addFact(list, "Blank item", inquiry.details?.itemSourceLabel);
+    addFact(list, "Apparel", inquiry.details?.apparelNotes);
+    addFact(list, "Hats", inquiry.details?.hatNotes);
+    addFact(list, "Banner", inquiry.details?.bannerNotes);
     if (inquiry.images.length) addFact(list, "Photos", `${inquiry.images.length} attached`);
+  }
+  const tumblerBox = document.getElementById("thanks-tumbler");
+  tumblerBox.replaceChildren();
+  if (inquiry?.tumbler) {
+    tumblerBox.hidden = false;
+    const title = document.createElement("h3");
+    title.textContent = "Custom tumbler estimate";
+    const total = document.createElement("p");
+    total.className = "estimate-total";
+    total.textContent = inquiry.tumbler.summary;
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent = [
+      inquiry.tumbler.disclaimer,
+      inquiry.tumbler.sizeNote,
+      inquiry.tumbler.groupNote,
+      inquiry.tumbler.craftNote,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    tumblerBox.append(title, total, note);
+  } else {
+    tumblerBox.hidden = true;
   }
   const warning = document.getElementById("thanks-warning");
   const saved = inquiry?.images?.length ?? 0;
@@ -512,10 +611,29 @@ function showThanks(data) {
 
 form.addEventListener("change", (event) => {
   if (event.target === fileInput || event.target.name === "inspiration") return;
-  if (["deliveryMethod", "giftTypes", "theme", "quantityMode", "contactMethod"].includes(event.target.name)) {
+  const name = event.target.name || "";
+  if (
+    ["deliveryMethod", "giftTypes", "theme", "quantityMode", "contactMethod"].includes(name) ||
+    name.startsWith("tumbler")
+  ) {
     syncConditional();
   }
-  if (event.target.name) clearFieldError(event.target.name === "giftTypes" ? "giftTypes" : event.target.name);
+  if (name) clearFieldError(name === "giftTypes" ? "giftTypes" : name);
+});
+
+document.getElementById("tumbler-toggle")?.addEventListener("click", () => {
+  if (checkedValues("giftTypes").includes("tumblers")) return;
+  tumblerManual = !tumblerManual;
+  syncConditional();
+  if (tumblerManual) {
+    document.getElementById("tumbler-calc")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+  }
+});
+
+document.getElementById("tumblerQuantity")?.addEventListener("input", () => {
+  updateTumblerQuote();
+  clearFieldError("tumblerQuantity");
+  reportFrameHeight();
 });
 
 form.addEventListener("submit", async (event) => {
@@ -559,13 +677,16 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("another").addEventListener("click", () => {
+  tumblerManual = false;
   form.reset();
   for (const item of state.files) {
     if (item.url) URL.revokeObjectURL(item.url);
   }
   state.files = [];
+  state.failures = [];
   renderThumbs();
   clearErrors();
+  showPhotoFailures();
   syncConditional();
   thanks.hidden = true;
   layout.hidden = false;
