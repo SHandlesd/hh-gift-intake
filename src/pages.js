@@ -92,6 +92,9 @@ function chips(inquiry) {
   if (inquiry.budget.tierLabel) items.push(`<span class="chip">${escapeHtml(inquiry.budget.tierLabel)}</span>`);
   if (inquiry.delivery.methodLabel) items.push(`<span class="chip">${escapeHtml(inquiry.delivery.methodLabel)}</span>`);
   if (inquiry.details.quantityLabel) items.push(`<span class="chip">${escapeHtml(inquiry.details.quantityLabel)}</span>`);
+  if (inquiry.tumbler?.totalLabel) {
+    items.push(`<span class="chip">Tumbler est. ${escapeHtml(inquiry.tumbler.totalLabel)}</span>`);
+  }
   const soonDate = inquiry.delivery.receiveBy || inquiry.details.eventDate;
   const soonLabel = inquiry.delivery.receiveByLabel || inquiry.details.eventDateLabel;
   if (soonLabel) {
@@ -204,6 +207,28 @@ export function renderListPage(inquiries, origin) {
   });
 }
 
+function tumblerSection(inquiry) {
+  const tumbler = inquiry.tumbler;
+  if (!tumbler) return "";
+  const addOns = tumbler.addOns.length ? tumbler.addOns.join(", ") : "None";
+  const finish = tumbler.finishLabel
+    ? `${tumbler.finishLabel} ($${tumbler.finishPrice})`
+    : "";
+  const notes = [tumbler.disclaimer, tumbler.market, tumbler.sizeNote, tumbler.groupNote, tumbler.craftNote]
+    .filter(Boolean)
+    .join("\n\n");
+  return `<h2>Tumbler estimate</h2>
+        <dl class="facts">
+          ${fact("Size", tumbler.sizeLabel)}
+          ${fact("Finish", finish)}
+          ${fact("Add-ons", addOns, { wide: true })}
+          ${fact("Quantity", tumbler.quantity ? String(tumbler.quantity) : "")}
+          ${fact("Per tumbler", tumbler.unitLabel)}
+          ${fact("Estimated total", tumbler.totalLabel)}
+          ${fact("Note", notes, { wide: true })}
+        </dl>`;
+}
+
 function gallery(inquiry) {
   if (!inquiry.images.length) return `<p class="fine-print">No inspiration photos were attached.</p>`;
   return `<div class="gallery">${inquiry.images
@@ -254,7 +279,13 @@ export function renderDetailPage(inquiry) {
           ${fact("Recipient & occasion", inquiry.request.recipientNotes, { wide: true })}
           ${fact("Personalization", inquiry.request.personalization, { wide: true })}
           ${fact("Description", inquiry.request.description, { wide: true })}
+          ${fact("Design", inquiry.details.designReadinessLabel)}
+          ${fact("Blank item", inquiry.details.itemSourceLabel)}
+          ${fact("Apparel notes", inquiry.details.apparelNotes, { wide: true })}
+          ${fact("Hat notes", inquiry.details.hatNotes, { wide: true })}
+          ${fact("Banner notes", inquiry.details.bannerNotes, { wide: true })}
         </dl>
+        ${tumblerSection(inquiry)}
         <h2>Inspiration photos</h2>
         ${gallery(inquiry)}
         <h2>Delivery</h2>

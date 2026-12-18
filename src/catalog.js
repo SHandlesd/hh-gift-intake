@@ -1,11 +1,44 @@
+import { renderTumblerCalculator } from "./tumbler.js";
+
 export const GIFT_TYPES = [
-  { value: "tumblers", label: "Personalized tumblers & drinkware", hint: "Cups, cans, and everyday pieces with a name" },
-  { value: "apparel", label: "Custom apparel & totes", hint: "Shirts, sweatshirts, and bags" },
+  { value: "tumblers", label: "Custom Tumblers & Drinkware", hint: "20 oz skinny & custom-sourced sizes" },
+  { value: "apparel", label: "Custom Apparel", hint: "Tees, crewnecks, hoodies, youth & adult" },
+  { value: "hats", label: "Hats & Headwear", hint: "Trucker hats, dad hats, beanies, patches" },
+  { value: "totes", label: "Totes & Bags", hint: "Canvas totes, gift bags, everyday bags" },
+  { value: "journals", label: "Journals & Bookmarks", hint: "Personalized notebooks, planners, bookmarks" },
+  { value: "engraving", label: "Laser Engraving & 3D Printing", hint: "Engraved gifts, signs, custom 3D pieces" },
+  { value: "vinyl", label: "Vinyl Banners & Signs", hint: "Small-to-large banners, home & event decor" },
+  { value: "keepsakes", label: "Gift Baskets, Ornaments & Keepsakes", hint: "Gathered sets and small keepsakes" },
+  { value: "other", label: "Something else", hint: "Describe anything else you have in mind" },
+];
+
+// Categories removed from the form. Saved submissions and older cached forms
+// can still send these values; they keep their original labels.
+export const LEGACY_GIFT_TYPES = [
   { value: "decor", label: "Home decor & signs", hint: "Wall pieces, shelves, and seasonal decor" },
   { value: "baskets", label: "Gift baskets & bundles", hint: "A gathered set, ready to give" },
   { value: "ornaments", label: "Ornaments & keepsakes", hint: "Small pieces meant to be kept" },
-  { value: "engraving", label: "Engraving & monogramming", hint: "Initials, dates, and short lines" },
-  { value: "other", label: "Something else", hint: "If it is not listed, describe it below" },
+];
+
+// Labels shown on submissions saved before the catalog expanded. Reused values
+// (`tumblers`, `apparel`, `engraving`, `other`) display these only for those
+// older records.
+export const ORIGINAL_GIFT_LABELS = {
+  tumblers: "Personalized tumblers & drinkware",
+  apparel: "Custom apparel & totes",
+  decor: "Home decor & signs",
+  baskets: "Gift baskets & bundles",
+  ornaments: "Ornaments & keepsakes",
+  engraving: "Engraving & monogramming",
+  other: "Something else",
+};
+
+export const ACCEPTED_GIFT_TYPES = [
+  ...new Set([
+    ...GIFT_TYPES.map((item) => item.value),
+    ...LEGACY_GIFT_TYPES.map((item) => item.value),
+    ...Object.keys(ORIGINAL_GIFT_LABELS),
+  ]),
 ];
 
 export const CONTACT_METHODS = [
@@ -57,6 +90,17 @@ export const THEMES = [
   { value: "custom", label: "Custom / Other", hint: "Something uniquely theirs" },
 ];
 
+export const DESIGN_READINESS = [
+  { value: "artwork", label: "I have artwork / a logo ready" },
+  { value: "design", label: "Please design it for me" },
+  { value: "unsure", label: "Not sure yet" },
+];
+
+export const ITEM_SOURCES = [
+  { value: "studio", label: "H & H supplies the item", checked: true },
+  { value: "customer", label: "I'm providing my own item to customize" },
+];
+
 const CHOICES = {
   giftTypes: { name: "giftTypes", type: "checkbox", items: GIFT_TYPES },
   contactMethod: { name: "contactMethod", type: "radio", items: CONTACT_METHODS },
@@ -66,10 +110,22 @@ const CHOICES = {
   budgetScope: { name: "budgetScope", type: "radio", items: BUDGET_SCOPES },
   quantityMode: { name: "quantityMode", type: "radio", items: QUANTITIES },
   theme: { name: "theme", type: "radio", items: THEMES },
+  designReadiness: { name: "designReadiness", type: "radio", items: DESIGN_READINESS },
+  itemSource: { name: "itemSource", type: "radio", items: ITEM_SOURCES },
 };
 
 export function labelFor(list, value) {
   return list.find((item) => item.value === value)?.label || "";
+}
+
+export function giftTypeLabel(value, { original = false } = {}) {
+  if (original && ORIGINAL_GIFT_LABELS[value]) return ORIGINAL_GIFT_LABELS[value];
+  return labelFor(GIFT_TYPES, value) || labelFor(LEGACY_GIFT_TYPES, value) || ORIGINAL_GIFT_LABELS[value] || "";
+}
+
+export function isLegacyPayload(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  return !Object.hasOwn(payload, "tumbler") && payload.details?.itemSource === undefined;
 }
 
 export function renderChoices(kind) {
@@ -78,8 +134,9 @@ export function renderChoices(kind) {
   return spec.items
     .map((item) => {
       const hint = item.hint ? `<small>${escapeHtml(item.hint)}</small>` : "";
+      const checked = item.checked ? " checked" : "";
       return `<label class="choice">
-        <input type="${spec.type}" name="${spec.name}" value="${escapeHtml(item.value)}">
+        <input type="${spec.type}" name="${spec.name}" value="${escapeHtml(item.value)}"${checked}>
         <span><strong>${escapeHtml(item.label)}</strong>${hint}</span>
       </label>`;
     })
@@ -87,7 +144,9 @@ export function renderChoices(kind) {
 }
 
 export function fillFormTemplate(html) {
-  return html.replace(/<!--CHOICES:([a-zA-Z]+)-->/g, (_, kind) => renderChoices(kind));
+  return html
+    .replace(/<!--CHOICES:([a-zA-Z]+)-->/g, (_, kind) => renderChoices(kind))
+    .replaceAll("<!--TUMBLER_CALCULATOR-->", renderTumblerCalculator());
 }
 
 function escapeHtml(value) {
