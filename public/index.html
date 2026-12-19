@@ -377,7 +377,18 @@
             <label for="hh_leave_blank">Leave this blank</label>
             <input id="hh_leave_blank" name="hh_leave_blank" type="text" tabindex="-1" autocomplete="off">
           </div>
-
+<div class="rights-acknowledgment">
+  <label class="rush-card" for="rightsAcknowledgment">
+    <input id="rightsAcknowledgment" name="rightsAcknowledgment"
+      type="checkbox" value="1" required
+      aria-describedby="rightsAcknowledgment-error">
+    <span>
+      <strong>Inspiration images and design changes (required)</strong>
+      <small>I understand that inspiration images are for reference only. H &amp; H may decline my request or suggest changes for rights reasons. H &amp; H will ask me to approve any design changes before production.</small>
+    </span>
+  </label>
+  <p class="field-error" id="rightsAcknowledgment-error" hidden></p>
+</div>
           <div class="submit-row">
             <button class="button-primary" type="submit" id="submit-btn">
               <span class="btn-label">Send my request</span>
