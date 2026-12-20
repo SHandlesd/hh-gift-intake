@@ -53,6 +53,8 @@ const HOUR = 60 * 60 * 1000;
 const STATIC = {
   "/styles.css": "text/css; charset=utf-8",
   "/form.js": "text/javascript; charset=utf-8",
+  "/business-quote.js": "text/javascript; charset=utf-8",
+  "/business-quote.css": "text/css; charset=utf-8",
   "/price-list.js": "text/javascript; charset=utf-8",
   "/desk.js": "text/javascript; charset=utf-8",
   "/favicon.svg": "image/svg+xml",
@@ -282,7 +284,7 @@ function photoCount(raw) {
   return count;
 }
 
-async function createSubmission(req, res) {
+async function createSubmission(req, res, { businessQuote = false } = {}) {
   if (rateLimited(clientIp(req))) {
     discard(req);
     sendJson(req, res, 429, {
@@ -323,11 +325,31 @@ async function createSubmission(req, res) {
       return;
     }
 
+    if (businessQuote) {
+      const { businessName, projectType, description, budgetTier } = parsed.fields;
+      const allowedTypes = new Set(["Name badges", "Team apparel", "Promotional items", "Signs and displays", "Corporate gifts", "Multiple items or something else"]);
+      const errors = {};
+      if (typeof businessName !== "string" || !businessName.trim() || businessName.trim().length > 120) errors.businessName = "Enter a business or organization name.";
+      if (!allowedTypes.has(projectType)) errors.projectType = "Choose a project type.";
+      if (typeof description !== "string" || description.trim().length < 8 || description.trim().length > 3500) errors.description = "Enter between 8 and 3,500 characters of project detail.";
+      if (Object.keys(errors).length) {
+        sendJson(req, res, 400, { ok: false, errors });
+        return;
+      }
+      Object.assign(parsed.fields, {
+        contactMethod: "email", giftTypes: "other", giftTypeOther: "Business quote: " + projectType,
+        budgetScope: "total", budgetTier: budgetTier || "flexible", quantityMode: "exact",
+        wrapping: "no", referralCode: "", deliveryMethod: "",
+        description: "Business: " + businessName.trim().replace(/\s+/g, " ") + "\nProject: " + projectType + "\n\n" + description.trim(),
+      });
+    }
+
     const resolved = resolveReferral(db, parsed.fields.referralCode);
     const { errors, value } = validateSubmission(parsed.fields, {
       promo: getPromo(db),
       referral: resolved.referral,
       referralError: resolved.error,
+      businessQuote,
     });
     const uploads = parsed.files.filter((file) => file.field === "inspiration");
     const expectedCount = photoCount(parsed.fields.inspirationCount);
@@ -548,6 +570,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if ((pathname === "/business-quote" || pathname === "/business-quote/") && read) {
+      if (process.env.BUSINESS_QUOTE_ENABLED !== "1") {
+        sendHtml(req, res, 404, renderNotFound());
+        return;
+      }
+      sendHtml(req, res, 200, fs.readFileSync(path.join(publicDir, "business-quote.html"), "utf8"));
+      return;
+    }
+
     if ((pathname === "/price-list" || pathname === "/price-list/") && read) {
       sendHtml(req, res, 200, renderPriceListPage());
       return;
@@ -720,6 +751,16 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       sendJson(req, res, 200, { ok: true, codes: listReferrals(db) }, { "X-Robots-Tag": "noindex" });
+      return;
+    }
+
+    if (pathname === "/api/business-quotes" && method === "POST") {
+      if (process.env.BUSINESS_QUOTE_ENABLED !== "1") {
+        discard(req);
+        sendJson(req, res, 404, { ok: false, error: "Business quote requests are not open yet." });
+        return;
+      }
+      await createSubmission(req, res, { businessQuote: true });
       return;
     }
 
