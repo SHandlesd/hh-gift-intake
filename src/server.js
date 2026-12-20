@@ -469,8 +469,62 @@ function serveUpload(req, res, url) {
     "Content-Type": record.mime_type,
     "Content-Disposition": contentDisposition(download ? "attachment" : "inline", record.original_name),
     "X-Robots-Tag": "noindex",
-    "Cache-Control": "private, max-age=3600",
+    "Cache-Control": "private, no-store",
   });
+  return true;
+}
+
+// Public quote submission and read-only price helpers do not require a desk login.
+function privateDeskRoute(pathname, method, read) {
+  if (/^\/(?:submissions|uploads)(?:\/|$)/.test(pathname)) return true;
+  if (/^\/api\/submissions(?:\/|$)/.test(pathname)) {
+    return !(pathname === "/api/submissions" && method === "POST");
+  }
+  if (/^\/api\/discounts(?:\/|$)/.test(pathname)) {
+    return !(read && ["/api/discounts/public", "/api/discounts/validate"].includes(pathname));
+  }
+  return false;
+}
+
+function requireDeskLogin(req, res, read) {
+  const headers = { "X-Robots-Tag": "noindex", "Cache-Control": "private, no-store" };
+  const user = process.env.STUDIO_DESK_USER;
+  const password = process.env.STUDIO_DESK_PASSWORD;
+  if (!/^[A-Za-z0-9_.@-]{1,80}$/.test(user || "") || !password || password.length < 20) {
+    discard(req);
+    sendJson(req, res, 503, { ok: false, error: "The Studio Desk is temporarily unavailable." }, headers);
+    return false;
+  }
+  const authorized = /^Basic ([A-Za-z0-9+/=]+)$/i.exec(req.headers.authorization || "");
+  // Hash to equal-length buffers for Node's constant-time comparison.
+  const digest = (value) => crypto.createHash("sha256").update(value).digest();
+  if (!authorized || !crypto.timingSafeEqual(
+    digest(Buffer.from(authorized[1], "base64")),
+    digest(Buffer.from(user + ":" + password, "utf8")),
+  )) {
+    discard(req);
+    sendJson(req, res, 401, { ok: false, error: "Studio Desk sign-in required." }, {
+      ...headers, "WWW-Authenticate": 'Basic realm="H & H Studio Desk", charset="UTF-8"',
+    });
+    return false;
+  }
+  if (!read) {
+    const origin = req.headers.origin;
+    const site = req.headers["sec-fetch-site"];
+    let sameOrigin = !origin;
+    if (origin) {
+      try {
+        const parsedOrigin = new URL(origin);
+        sameOrigin = ["https:", "http:"].includes(parsedOrigin.protocol) &&
+          parsedOrigin.host === req.headers.host;
+      } catch { sameOrigin = false; }
+    }
+    if (!sameOrigin || (site && !["same-origin", "none"].includes(site))) {
+      discard(req);
+      sendJson(req, res, 403, { ok: false, error: "Open the Studio Desk to make this change." }, headers);
+      return false;
+    }
+  }
   return true;
 }
 
@@ -486,6 +540,7 @@ const server = http.createServer(async (req, res) => {
     }
     const method = req.method || "GET";
     const read = method === "GET" || method === "HEAD";
+    if (privateDeskRoute(pathname, method, read) && !requireDeskLogin(req, res, read)) return;
 
     if (pathname === "/" && read) {
       const html = fillFormTemplate(fs.readFileSync(path.join(publicDir, "index.html"), "utf8"));
