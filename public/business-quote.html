@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request a Business Quote | H &amp; H Emporium &amp; Designs</title>
+<link rel="stylesheet" href="/business-quote.css">
+<script type="module" src="/business-quote.js"></script>
+</head>
+<body>
+<header><a href="https://handhemporium.com/business-solutions">← H &amp; H Business Solutions</a></header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <p class="eyebrow">H &amp; H Emporium &amp; Designs</p>
+    <h1 id="title">Request a Business Quote</h1>
+    <p>Need name badges for your team, giveaways for an event, or a sign for your shop? Tell me what you need, how many, and when you need them. I’ll confirm pricing and timing before you commit.</p>
+  </section>
+  <form id="quote" action="/api/business-quotes" method="post" enctype="multipart/form-data">
+    <p class="notice">This is a quote request, not an order or a payment. Fields marked * are required.</p>
+    <div class="grid">
+      <label>Business or organization name *<input name="businessName" autocomplete="organization" required maxlength="120"></label>
+      <label>Your name *<input name="name" autocomplete="name" required maxlength="80"></label>
+      <label>Email *<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+      <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+      <label>What do you need? *
+        <select name="projectType" required>
+          <option value="">Choose one</option><option>Name badges</option><option>Team apparel</option>
+          <option>Promotional items</option><option>Signs and displays</option>
+          <option>Corporate gifts</option><option>Multiple items or something else</option>
+        </select>
+      </label>
+      <label>Quantity *<input name="quantityExact" type="number" min="1" max="9999" required></label>
+      <label>Need-by date (optional)<input name="receiveBy" type="date"></label>
+      <label>Budget for the whole project (optional)
+        <select name="budgetTier">
+          <option value="flexible">Not sure yet</option><option value="under_50">Under $50</option>
+          <option value="50_100">$50–$100</option><option value="100_250">$100–$250</option>
+          <option value="250_500">$250–$500</option><option value="500_plus">$500+</option>
+        </select>
+      </label>
+    </div>
+    <label>Project details *<textarea name="description" required minlength="8" maxlength="3500" rows="5" placeholder="For badges, tell me the style, whether names or titles should vary, and any colors you want. No employee list needed yet."></textarea></label>
+    <label>Logo or reference image (optional)<input type="file" name="inspiration" accept="image/png,image/jpeg,image/webp"><small>One JPG, PNG, or WebP up to 10 MB. No private employee information, please.</small></label>
+    <div hidden aria-hidden="true"><label>Leave this field blank<input name="hh_leave_blank" tabindex="-1" autocomplete="off"></label></div>
+    <label class="ack"><input name="rightsAcknowledgment" type="checkbox" value="1" required>
+      <span>I understand that reference images are for inspiration only. H &amp; H may decline a request or suggest changes for rights reasons. H &amp; H will ask me to approve any design changes before production. *</span>
+    </label>
+    <p id="status" role="status" aria-live="polite" tabindex="-1"></p>
+    <button type="submit">Send Business Quote Request</button>
+  </form>
+</main>
+</body>
+</html>
