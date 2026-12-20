@@ -125,7 +125,7 @@ if (!rightsAcknowledgment) {
   }
 
   const deliveryMethod = clean(fields.deliveryMethod);
-  if (!KNOWN.deliveryMethod.has(deliveryMethod)) {
+  if (!(context.businessQuote && !deliveryMethod) && !KNOWN.deliveryMethod.has(deliveryMethod)) {
     errors.deliveryMethod = "Please choose local pickup, local delivery, or shipping.";
   }
 
