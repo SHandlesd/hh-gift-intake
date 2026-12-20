@@ -41,6 +41,7 @@ function fields(extra = {}) {
     contactMethod: "email",
     giftTypes: "tumblers",
     description: "A forest green tumbler with her initials.",
+    rightsAcknowledgment: "1",
     deliveryMethod: "pickup",
     wrapping: "no",
     budgetTier: "under_50",

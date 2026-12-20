@@ -50,6 +50,7 @@ function fields(extra = {}) {
     contactMethod: "email",
     giftTypes: "socks",
     description: "Custom socks for the team.",
+    rightsAcknowledgment: "1",
     deliveryMethod: "pickup",
     wrapping: "no",
     budgetTier: "50_100",

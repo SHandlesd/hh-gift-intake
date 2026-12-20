@@ -19,6 +19,7 @@ function baseFields(extra = {}) {
     contactMethod: "email",
     giftTypes: "journals",
     description: "A linen journal with her initials on the cover.",
+    rightsAcknowledgment: "1",
     deliveryMethod: "pickup",
     wrapping: "no",
     budgetTier: "50_100",

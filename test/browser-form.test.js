@@ -64,7 +64,7 @@ before(async () => {
 
   const debugPort = 22000 + Math.floor(Math.random() * 10000);
   chrome = spawn(
-    "/usr/local/bin/google-chrome",
+    process.env.CHROME_BIN || "/usr/local/bin/google-chrome",
     [
       "--headless=new",
       "--disable-gpu",
@@ -160,9 +160,30 @@ async function fillRequired() {
     pick("budgetTier", "under_50");
     pick("budgetScope", "total");
     pick("quantityMode", "single");
+    pick("rightsAcknowledgment", "1");
     return "filled";
   })()`);
 }
+
+test("the acknowledgment starts unchecked, fits on mobile, and blocks sending", async () => {
+  assert.equal(await evaluate("document.getElementById('rightsAcknowledgment').checked"), false);
+  await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  try {
+    assert.equal(await evaluate(`(() => {
+      const label = document.querySelector('label[for="rightsAcknowledgment"]');
+      const box = label.getBoundingClientRect();
+      const text = label.querySelector("small");
+      return box.left >= 0 && box.right <= innerWidth && text.scrollWidth <= text.clientWidth;
+    })()`), true);
+    await fillRequired();
+    assert.equal(await evaluate("new FormData(document.getElementById('inquiry-form')).get('rightsAcknowledgment')"), "1");
+    await evaluate("document.getElementById('rightsAcknowledgment').checked = false; document.getElementById('inquiry-form').requestSubmit(); true");
+    await waitFor("!document.getElementById('rightsAcknowledgment-error').hidden", "acknowledgment error");
+    assert.equal(await evaluate("document.getElementById('thanks').hidden"), true);
+  } finally {
+    await send("Emulation.clearDeviceMetricsOverride");
+  }
+});
 
 test("a chosen desktop JPEG is still attached after the file input is cleared", async () => {
   await evaluate(attachExpression("Holiday Desk.JPG", "image/jpeg"));
