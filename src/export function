@@ -73,6 +73,10 @@ function readDate(errors, raw, key, label) {
 
 export function validateSubmission(fields, context = {}) {
   const errors = {};
+  const rightsAcknowledgment = fields.rightsAcknowledgment === "1";
+if (!rightsAcknowledgment) {
+  errors.rightsAcknowledgment = "Please acknowledge the policy on inspiration images and design changes.";
+}
   const name = clean(fields.name).replace(/\s+/g, " ");
   if (name.length < 2 || !/\p{L}/u.test(name)) errors.name = "Please add your name.";
   else if (name.length > 80) errors.name = "That name is a bit too long.";
@@ -245,6 +249,7 @@ export function validateSubmission(fields, context = {}) {
 
   const value = {
     christmasRush: readFlag(fields.christmasRush),
+    rightsAcknowledgment,
     contact: {
       name,
       email,
