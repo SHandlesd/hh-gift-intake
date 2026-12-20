@@ -499,6 +499,9 @@ function looksLikeEmail(value) {
 
 function validateLocal() {
   const errors = {};
+  if (!document.getElementById("rightsAcknowledgment").checked) {
+  errors.rightsAcknowledgment = "Please acknowledge the policy on inspiration images and design changes.";
+}
   const name = fieldValue("name").replace(/\s+/g, " ");
   if (name.length < 2 || !/\p{L}/u.test(name)) errors.name = "Please add your name.";
   const email = fieldValue("email");

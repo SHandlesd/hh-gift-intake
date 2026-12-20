@@ -30,6 +30,7 @@ function fields(extra = {}) {
     contactMethod: "email",
     giftTypes: "journals",
     description: "A linen journal with her initials on the cover.",
+    rightsAcknowledgment: "1",
     deliveryMethod: "pickup",
     wrapping: "no",
     budgetTier: "50_100",
@@ -302,4 +303,16 @@ test("an older sqlite row still renders with its original category names", async
   assert.match(desk, /Engraving &amp; monogramming/);
   assert.match(desk, /Christmas Rush/);
   assert.doesNotMatch(desk, /Tumbler estimate/);
+});
+
+test("a new request must include the explicit rights acknowledgment", async () => {
+  const missing = fields({ email: "rights-test@example.com" });
+  delete missing.rightsAcknowledgment;
+  for (const payload of [missing, { ...missing, rightsAcknowledgment: "0" }]) {
+    const { status, data } = await postFields(payload);
+    assert.equal(status, 400);
+    assert.match(data.errors.rightsAcknowledgment, /acknowledge/i);
+  }
+  const accepted = await postFields({ ...missing, rightsAcknowledgment: "1" });
+  assert.equal(accepted.status, 201);
 });
