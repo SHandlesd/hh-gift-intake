@@ -10,9 +10,16 @@ import {
 import { renderTumblerCalculator } from "./tumbler.js";
 
 export const ESTIMATED_PRODUCTS = ["apparel", "hats", "socks", "tumblers", "journals", "bookmarks", "totes"];
-export const QUOTE_ONLY_PRODUCTS = ["printing", "engraving", "vinyl"];
+export const MEMORIAL_PRODUCTS = [
+  { value: "memorial_light", label: "Light & Remembrance", hint: "Illuminated photo lithophanes, memorial nightlights and LED photo lanterns" },
+  { value: "memorial_keepsakes", label: "Forever Keepsakes", hint: "Engraved memorial plaques, angel wings, personalized ornaments, photo keepsakes and keychains" },
+  { value: "memorial_legacy", label: "Memory & Legacy", hint: "Remembrance journals, personalized keepsake boxes and memory cards" },
+  { value: "memorial_celebration", label: "Celebration of Life", hint: "Memorial apparel, personalized tumblers, tribute displays and remembrance gifts" },
+];
+export const QUOTE_ONLY_PRODUCTS = ["printing", "engraving", "vinyl", ...MEMORIAL_PRODUCTS.map(item => item.value)];
 
 export const GIFT_TYPES = [
+  ...MEMORIAL_PRODUCTS.map(item => ({ ...item, label: "Omega Everlasting · " + item.label })),
   { value: "apparel", label: "Custom Apparel", hint: "Tees, crewnecks, hoodies, polos, and tanks" },
   { value: "hats", label: "Hats & Headwear", hint: "Trucker hats, dad hats, beanies, patches" },
   { value: "socks", label: "Custom Socks", hint: "Adult and youth, with a name or monogram" },
@@ -32,6 +39,7 @@ export const GIFT_GROUPS = [
   { id: "drinkware", label: "Tumblers & Drinkware", products: ["tumblers"] },
   { id: "journals", label: "Journals & Bookmarks", products: ["journals", "bookmarks"] },
   { id: "gifts", label: "Totes, Gifts & Keepsakes", products: ["totes", "keepsakes", "other"] },
+  { id: "memorial", label: "Omega Everlasting · Memorial Gifts", products: MEMORIAL_PRODUCTS.map(item => item.value) },
   { id: "studio", label: "3D, Laser & Vinyl Banners", products: ["printing", "engraving", "vinyl"] },
 ];
 
@@ -451,6 +459,7 @@ export function renderProductPanels() {
     bookmarks,
     totes,
     keepsakes,
+    ...MEMORIAL_PRODUCTS.map(item => quotePanel(item.value, item.value, "Omega Everlasting memorial gifts are custom quoted based on the chosen design, materials, size, personalization and quantity. Describe your preferred item and any details or remembrance message below.")),
     quotePanel("printing", "printing", "3D design and printing is quoted by Shelby. There isn’t a fixed price for this."),
     quotePanel("engraving", "engraving", "Laser engraving is quoted by Shelby. There isn’t a fixed price for this."),
     quotePanel("vinyl", "vinyl", "Vinyl banners and signs are quoted by Shelby. Share the size in the note below."),

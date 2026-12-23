@@ -300,7 +300,7 @@ test("the public price list renders every table, the calculator, and the quote p
   assert.match(html, /href="https:\/\/handhemporium.com"/);
   assert.match(html, />handhemporium\.com</);
   assert.equal((html.match(/Start a Custom Quote Request/g) || []).length, 2);
-  assert.equal((html.match(/href="\/#inquiry-form"/g) || []).length, 2);
+  assert.equal((html.match(/href="\/#inquiry-form"/g) || []).length, 3);
   assert.match(html, /id="start-quote-top"/);
   assert.match(html, /id="start-quote-bottom"/);
   assert.match(html, /Quick Apparel Estimate Calculator/);
