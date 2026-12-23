@@ -14,6 +14,7 @@ import {
   quoteTotes,
 } from "./estimates.js";
 import { escapeHtml } from "./pages.js";
+import { MEMORIAL_PRODUCTS } from "./catalog.js";
 import { TUMBLER_DISCLAIMER, quoteTumbler } from "./tumbler.js";
 import {
   ADULT_GARMENTS,
@@ -146,6 +147,20 @@ function servicesSection() {
     title: SERVICE_SECTION.title,
     note: SERVICE_SECTION.note,
     body: `<ul class="service-list">${cards}</ul>`,
+  });
+}
+
+function memorialSection() {
+  const cards = MEMORIAL_PRODUCTS.map(item => `<li class="service-card">
+      <h3>${escapeHtml(item.label)}</h3>
+      <p>${escapeHtml(item.hint)}</p>
+      <span class="quote-pill">${escapeHtml(QUOTE_ONLY_NOTE)}</span>
+    </li>`).join("");
+  return priceSection({
+    id: "price-memorial",
+    title: "Omega Everlasting · Personalized Memorial & Remembrance Gifts",
+    note: "Because Love Lives On. Custom quotes reflect size, materials, design details, lighting options, personalization and quantity. Existing listed prices for standard apparel, tumblers and journals are available as guides; memorial customization is quoted individually.",
+    body: `<ul class="service-list">${cards}</ul><p class="price-cta"><a class="button-primary" href="/#inquiry-form">Create a Personal Tribute</a></p>`,
   });
 }
 
@@ -461,6 +476,7 @@ export function renderPriceListPage() {
     ${youthSection()}
     ${feesSection()}
     ${tumblerSection()}
+    ${memorialSection()}
     ${servicesSection()}
     ${liveEstimates()}
     ${careInstructions()}

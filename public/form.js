@@ -169,7 +169,7 @@ function syncConditional() {
   setShown(document.getElementById("apparel-notes"), gifts.includes("apparel"));
   setShown(document.getElementById("hat-notes"), gifts.includes("hats"));
   setShown(document.getElementById("banner-notes"), gifts.includes("vinyl"));
-  for (const product of ["apparel", "socks", "hats", "journals", "bookmarks", "totes", "keepsakes", "printing", "engraving", "vinyl"]) {
+  for (const product of ["apparel", "socks", "hats", "journals", "bookmarks", "totes", "keepsakes", "printing", "engraving", "vinyl", "memorial_light", "memorial_keepsakes", "memorial_legacy", "memorial_celebration"]) {
     setShown(document.getElementById(`product-${product}`), gifts.includes(product));
   }
   syncApparelGarments();
@@ -943,8 +943,9 @@ function syncApparelName() {
 
 function selectedQuoteOnly() {
   const gifts = checkedValues("giftTypes");
-  return ["printing", "engraving", "vinyl"]
-    .filter((value) => gifts.includes(value))
+  return [...document.querySelectorAll('input[name="giftTypes"][data-quote-only="true"]')]
+    .map(input => input.value)
+    .filter(value => gifts.includes(value))
     .map((value) => ({
       product: value,
       label: document.querySelector(`input[name="giftTypes"][value="${value}"]`)?.closest("label")?.querySelector("strong")?.textContent || value,

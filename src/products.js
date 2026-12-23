@@ -10,8 +10,10 @@ import {
   tumblerLine,
 } from "./estimates.js";
 import { QUOTE_ONLY_NOTE } from "./pricing.js";
+import { GIFT_TYPES } from "./catalog.js";
 
 const QUOTE_ONLY = [
+  ...GIFT_TYPES.filter(item => item.value.startsWith("memorial_")),
   { value: "printing", label: "3D Design & Printing" },
   { value: "engraving", label: "Laser Engraving" },
   { value: "vinyl", label: "Vinyl Banners & Signs" },
