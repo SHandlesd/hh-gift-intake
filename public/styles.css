@@ -1476,3 +1476,118 @@ a.button-primary {
 @media (min-width: 1100px) {
   .live-grid { grid-template-columns: 1fr 1fr 1fr; }
 }
+
+
+/* Gift inquiry navigation and numbered section cards. Scope to the gift form
+   so the price list, Studio Desk and separate Business Quote stay unchanged. */
+#inquiry-form {
+  padding: clamp(10px, 2.4vw, 20px);
+  background: #f5f0e7;
+}
+#inquiry-form .section-menu {
+  background: var(--paper);
+  border: 1px solid #c5d3c8;
+  border-left: 4px solid var(--moss);
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 20px);
+  margin: 0 0 20px;
+  scroll-margin-top: 108px;
+}
+#inquiry-form .section-menu h2 {
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  margin-bottom: 6px;
+}
+#inquiry-form .section-menu p { color: var(--ink-soft); font-size: .93rem; }
+#inquiry-form .steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+  margin: 12px 0 0;
+}
+#inquiry-form .steps a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px;
+  border: 1px solid #bfcfc4;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--forest);
+  font-size: .9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.2;
+}
+#inquiry-form .steps a:hover { background: var(--sage); }
+#inquiry-form .steps a.is-current {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff;
+}
+#inquiry-form .step-number { font-weight: 650; font-size: .78rem; }
+#inquiry-form > .block {
+  margin: 0 0 20px;
+  padding: clamp(12px, 2.1vw, 24px);
+  background: #fffdf9;
+  border: 1px solid #c5d3c8;
+  border-radius: 18px;
+  box-shadow: 0 5px 16px rgba(27,58,47,.055);
+  scroll-margin-top: 108px;
+}
+#inquiry-form > .block:target, #inquiry-form > .block:focus,
+#inquiry-form .section-menu:focus {
+  outline: 2px solid var(--moss);
+  outline-offset: 2px;
+}
+#inquiry-form .block-head {
+  align-items: start;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #dbe6de;
+}
+#inquiry-form .block-head .num {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-height: 42px;
+  border-radius: 12px;
+  padding: 0;
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 650;
+  font-size: 1.05rem;
+  color: #fff;
+  background: var(--moss);
+}
+#inquiry-form .block-head h2 { color: var(--forest); }
+#inquiry-form .block-head .section-prompt { color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+#inquiry-form .section-optional {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 5px;
+  font: 600 .75rem var(--sans);
+  padding: 4px 7px;
+  border-radius: 10px;
+  color: var(--forest);
+  background: var(--sage);
+  letter-spacing: 0;
+}
+#inquiry-form .section-back {
+  grid-column: 2;
+  justify-self: start;
+  color: var(--forest);
+  font-size: .82rem;
+  text-underline-offset: 3px;
+  margin-top: 0;
+}
+#inquiry-form .submit-row { background: var(--paper); border-radius: 14px; padding: 14px; border: 1px solid #c5d3c8; }
+html.is-embedded #inquiry-form > .block,
+html.is-embedded #inquiry-form .section-menu { scroll-margin-top: 16px; }
+@media (min-width: 520px) {
+  #inquiry-form .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
