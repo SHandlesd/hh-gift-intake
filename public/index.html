@@ -97,27 +97,33 @@
             </span>
           </label>
           <p class="promo-banner" id="promo-banner" hidden></p>
-          <nav class="steps" aria-label="Form sections">
-            <a href="#contact">Contact</a>
-            <a href="#gift">The gift</a>
-            <a href="#photos">Photos</a>
-            <a href="#delivery">Delivery</a>
-            <a href="#budget">Budget</a>
-            <a href="#details">Details</a>
-          </nav>
+          <div class="section-menu" id="section-menu" tabindex="-1">
+            <h2>Complete your gift inquiry</h2>
+            <p>Jump to any section. Fields marked <span class="req" aria-hidden="true">*</span> are required; photos are optional. Review all required fields before sending.</p>
+            <nav class="steps" aria-label="Jump to a form section">
+              <a href="#contact"><span class="step-number" aria-hidden="true">01</span> Contact</a>
+              <a href="#gift"><span class="step-number" aria-hidden="true">02</span> The Gift</a>
+              <a href="#photos"><span class="step-number" aria-hidden="true">03</span> Photos</a>
+              <a href="#delivery"><span class="step-number" aria-hidden="true">04</span> Delivery</a>
+              <a href="#budget"><span class="step-number" aria-hidden="true">05</span> Budget</a>
+              <a href="#details"><span class="step-number" aria-hidden="true">06</span> Details</a>
+            </nav>
+          </div>
           <div id="error-summary" class="summary" hidden></div>
           <p id="form-banner" class="banner" hidden></p>
           <noscript>
             <p class="banner">This form needs JavaScript so you can add inspiration photos and delivery details. Please turn it on, then reload the page.</p>
           </noscript>
 
-          <section class="block" id="contact" aria-labelledby="contact-title">
+          <section class="block" id="contact" aria-labelledby="contact-title" tabindex="-1">
             <header class="block-head">
               <span class="num">01</span>
               <div>
-                <h2 id="contact-title">How should Shelby reach you?</h2>
+                <h2 id="contact-title">Contact</h2>
+                <p class="section-prompt">How should Shelby reach you?</p>
                 <p>A name, an email, and the way you actually want to hear back.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <div class="pair">
               <div class="field">
@@ -144,13 +150,15 @@
             </fieldset>
           </section>
 
-          <section class="block" id="gift" aria-labelledby="gift-title">
+          <section class="block" id="gift" aria-labelledby="gift-title" tabindex="-1">
             <header class="block-head">
               <span class="num">02</span>
               <div>
-                <h2 id="gift-title">What are you hoping for?</h2>
+                <h2 id="gift-title">The Gift</h2>
+                <p class="section-prompt">What are you hoping for?</p>
                 <p>Choose anything that fits. You can pick items from more than one tab, and a few details help her sketch the right piece.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <fieldset id="field-giftTypes" data-field="giftTypes" tabindex="-1" aria-describedby="giftTypes-error">
               <legend>Gift type <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
@@ -223,13 +231,15 @@
             </div>
           </section>
 
-          <section class="block" id="photos" aria-labelledby="photos-title">
+          <section class="block" id="photos" aria-labelledby="photos-title" tabindex="-1">
             <header class="block-head">
               <span class="num">03</span>
               <div>
-                <h2 id="photos-title">Pictures that capture the idea</h2>
+                <h2 id="photos-title">Photos <span class="section-optional">Optional</span></h2>
+                <p class="section-prompt">Pictures that capture the idea</p>
                 <p>Optional, and often the most helpful part. Snapshots from your camera roll are welcome.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <div class="drop" id="field-inspiration" data-field="inspiration">
               <input id="inspiration" type="file" aria-label="Inspiration photos" accept=".jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.heic,.heif,.avif,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/bmp,image/tiff" multiple>
@@ -249,13 +259,15 @@
             <button type="button" class="text-button" id="inspiration-dismiss" hidden>Continue without that photo</button>
           </section>
 
-          <section class="block" id="delivery" aria-labelledby="delivery-title">
+          <section class="block" id="delivery" aria-labelledby="delivery-title" tabindex="-1">
             <header class="block-head">
               <span class="num">04</span>
               <div>
-                <h2 id="delivery-title">How should it arrive?</h2>
+                <h2 id="delivery-title">Delivery</h2>
+                <p class="section-prompt">How should it arrive?</p>
                 <p>Pickup, a local delivery, or shipping — and whether it should be ready to give.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <fieldset id="field-deliveryMethod" data-field="deliveryMethod" tabindex="-1" aria-describedby="deliveryMethod-error">
               <legend>Delivery method <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
@@ -309,13 +321,15 @@
             </div>
           </section>
 
-          <section class="block" id="budget" aria-labelledby="budget-title">
+          <section class="block" id="budget" aria-labelledby="budget-title" tabindex="-1">
             <header class="block-head">
               <span class="num">05</span>
               <div>
-                <h2 id="budget-title">What feels comfortable to spend?</h2>
+                <h2 id="budget-title">Budget</h2>
+                <p class="section-prompt">What feels comfortable to spend?</p>
                 <p>A range is perfect. This guides the design — it isn’t a charge.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <fieldset id="field-budgetTier" data-field="budgetTier" tabindex="-1" aria-describedby="budgetTier-error">
               <legend>Budget range <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>
@@ -333,13 +347,15 @@
             </div>
           </section>
 
-          <section class="block" id="details" aria-labelledby="details-title">
+          <section class="block" id="details" aria-labelledby="details-title" tabindex="-1">
             <header class="block-head">
               <span class="num">06</span>
               <div>
-                <h2 id="details-title">Quantity, color, and the little details</h2>
+                <h2 id="details-title">Details</h2>
+                <p class="section-prompt">Quantity, color, and the little details</p>
                 <p>Palette, theme, and any date that can’t move.</p>
               </div>
+            <a class="section-back" href="#section-menu">Jump to a section ↑</a>
             </header>
             <fieldset id="field-quantityMode" data-field="quantityMode" tabindex="-1" aria-describedby="quantityMode-error">
               <legend>Quantity needed <span class="req" aria-hidden="true">*</span><span class="sr-only"> required</span></legend>

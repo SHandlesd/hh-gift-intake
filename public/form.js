@@ -832,25 +832,54 @@ function watchDate(inputId, hintId) {
   });
 }
 
-const sections = [...document.querySelectorAll(".block")];
+const sections = [...document.querySelectorAll("#inquiry-form > .block")];
 const stepLinks = new Map(
-  [...document.querySelectorAll(".steps a")].map((link) => [link.getAttribute("href").slice(1), link]),
+  [...document.querySelectorAll("#section-menu .steps a")].map((link) => [link.getAttribute("href").slice(1), link]),
 );
-if ("IntersectionObserver" in window) {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      for (const link of stepLinks.values()) link.classList.remove("is-current");
-      stepLinks.get(visible.target.id)?.classList.add("is-current");
-    },
-    { rootMargin: "-20% 0px -55% 0px", threshold: [0.2, 0.5] },
-  );
-  for (const section of sections) observer.observe(section);
+
+function setCurrentStep(id) {
+  for (const [sectionId, link] of stepLinks) {
+    const active = sectionId === id;
+    link.classList.toggle("is-current", active);
+    if (active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
 }
-stepLinks.get("contact")?.classList.add("is-current");
+
+// Use the current section's position, not its visibility ratio: long product
+// sections can otherwise never become active on a small screen.
+let stepFrame = 0;
+function updateCurrentStep() {
+  stepFrame = 0;
+  if (!sections.length || sections[0].closest("[hidden]")) return;
+  const marker = Math.min(window.innerHeight * 0.42, 220);
+  let active = sections[0];
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top <= marker) active = section;
+    else break;
+  }
+  setCurrentStep(active.id);
+}
+const scheduleStepUpdate = () => {
+  if (!stepFrame) stepFrame = window.requestAnimationFrame(updateCurrentStep);
+};
+window.addEventListener("scroll", scheduleStepUpdate, { passive: true });
+window.addEventListener("resize", scheduleStepUpdate);
+setCurrentStep("contact");
+scheduleStepUpdate();
+
+for (const link of [...stepLinks.values(), ...document.querySelectorAll("#inquiry-form .section-back")]) {
+  link.addEventListener("click", (event) => {
+    // Keep normal anchor semantics and history. Focus the visible destination
+    // so keyboard users can continue without re-tabbing from the menu.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const id = link.getAttribute("href").slice(1);
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (stepLinks.has(id)) setCurrentStep(id);
+    window.requestAnimationFrame(() => target.focus({ preventScroll: true }));
+  });
+}
 
 function focusInquiryForm() {
   const target = document.getElementById("inquiry-form");
