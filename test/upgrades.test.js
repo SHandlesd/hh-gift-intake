@@ -212,7 +212,7 @@ test("the price list has care instructions, live estimators, and quote-only stud
   assert.match(html, /Hand wash only/);
   assert.match(html, /Do not soak/);
   assert.match(html, /Not dishwasher or microwave safe/);
-  assert.match(html, /glitter, epoxy, and rhinestone finishes/);
+  assert.match(html, /rhinestone finishes/);
   assert.match(html, /Spot clean fabric and hats/);
   assert.match(html, /soft damp cloth/);
   assert.match(html, /prolonged high heat/);

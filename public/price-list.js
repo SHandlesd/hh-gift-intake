@@ -161,7 +161,6 @@ if (tumblerEstimate) {
     const result = quoteTumbler({
       size: document.getElementById("est-tumbler-size").value,
       finish: document.getElementById("est-tumbler-finish").value,
-      glitter: document.getElementById("est-tumbler-glitter").checked,
       rhinestones: document.getElementById("est-tumbler-stones").value,
       monogram: document.getElementById("est-tumbler-name").checked,
       quantity: quantityValue("est-tumbler-qty"),

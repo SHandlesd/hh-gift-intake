@@ -64,7 +64,6 @@ const layout = document.getElementById("layout");
 const pathChoice = document.getElementById("path-choice");
 const thanks = document.getElementById("thanks");
 const state = { files: [], failures: [] };
-let tumblerManual = false;
 let promoState = { enabled: false, percent: 0, label: "" };
 let referralState = null;
 let referralError = "";
@@ -142,14 +141,7 @@ function updateTumblerQuote() {
 
 function syncTumbler(gifts) {
   const calc = document.getElementById("tumbler-calc");
-  const toggle = document.getElementById("tumbler-toggle");
-  const selected = gifts.includes("tumblers");
-  const open = selected || tumblerManual;
-  setShown(calc, open);
-  if (!toggle) return;
-  toggle.hidden = selected;
-  toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  toggle.textContent = tumblerManual ? "Hide tumbler estimate" : "Estimate a custom tumbler";
+  setShown(calc, gifts.includes("tumblers"));
 }
 
 function syncConditional() {
@@ -166,14 +158,15 @@ function syncConditional() {
   const gifts = checkedValues("giftTypes");
   setShown(document.getElementById("other-gift"), gifts.includes("other"));
   syncTumbler(gifts);
+  setShown(document.getElementById("selected-estimates-heading"), gifts.length > 0);
   setShown(document.getElementById("apparel-notes"), gifts.includes("apparel"));
   setShown(document.getElementById("hat-notes"), gifts.includes("hats"));
   setShown(document.getElementById("banner-notes"), gifts.includes("vinyl"));
-  for (const product of ["apparel", "socks", "hats", "journals", "bookmarks", "totes", "keepsakes", "printing", "engraving", "vinyl", "memorial_light", "memorial_keepsakes", "memorial_legacy", "memorial_celebration"]) {
-    setShown(document.getElementById(`product-${product}`), gifts.includes(product));
+  for (const panel of document.querySelectorAll("[data-product].product-panel")) {
+    setShown(panel, gifts.includes(panel.dataset.product));
   }
   syncApparelGarments();
-  syncApparelName();
+  syncApparelAddOns();
   updateGiftTabs();
   updateTumblerQuote();
   updateRunningEstimate();
@@ -220,10 +213,6 @@ function clearErrors() {
 
 function showErrors(errors) {
   const keys = Object.keys(errors);
-  if (keys.some((key) => key.startsWith("tumbler"))) {
-    tumblerManual = true;
-    syncConditional();
-  }
   const summary = document.getElementById("error-summary");
   summary.hidden = false;
   summary.replaceChildren();
@@ -571,6 +560,12 @@ function validateLocal() {
   for (const [product, id, message] of quantityChecks) {
     if (gifts.includes(product) && liveQuantity(id) === null) errors[id] = message;
   }
+  if (gifts.includes("apparel")) {
+    const sleeves = liveOptionNumber("apparelSleeves");
+    const colors = liveOptionNumber("apparelExtraHtvColors");
+    if (!Number.isInteger(sleeves) || sleeves < 0 || sleeves > 2) errors.apparelSleeves = "Choose 0, 1 or 2 sleeves.";
+    if (!Number.isInteger(colors) || colors < 0 || colors > 9) errors.apparelExtraHtvColors = "Choose 0–9 additional HTV colors.";
+  }
   if (referralPending) errors.referralCode = "Still checking that code. Please try again in a moment.";
   else if (referralError) errors.referralCode = referralError;
   if (state.failures.length) errors.inspiration = state.failures[0];
@@ -641,7 +636,7 @@ function showThanks(data) {
     if (inquiry?.estimate && (inquiry.estimate.lines?.length || inquiry.estimate.quoteOnly?.length)) {
       estimateBox.hidden = false;
       const title = document.createElement("h3");
-      title.textContent = "Running estimate";
+      title.textContent = !inquiry.estimate.lines?.length ? "Custom quote needed" : inquiry.estimate.quoteOnly?.length ? "Estimated total for priced items only" : "Running estimate";
       const total = document.createElement("p");
       total.className = "estimate-total";
       total.textContent = inquiry.estimate.totalLabel;
@@ -651,6 +646,7 @@ function showThanks(data) {
         inquiry.estimate.disclaimer,
         inquiry.estimate.promo ? `${inquiry.estimate.promo.label} (${inquiry.estimate.promo.percent}% off)` : "",
         inquiry.estimate.referral ? `${inquiry.estimate.referral.code} (${inquiry.estimate.referral.percent}% off)` : "",
+        inquiry.estimate.quoteOnly?.length ? "Quoted separately: " + inquiry.estimate.quoteOnly.map(item => item.label).join(", ") : "",
         inquiry.estimate.groupNote,
       ]
         .filter(Boolean)
@@ -687,21 +683,14 @@ form.addEventListener("change", (event) => {
   ) {
     syncConditional();
   } else {
-    if (name === "apparelCategory") syncApparelGarments();
-    if (event.target.id === "apparelNameToggle") syncApparelName();
+    if (name === "apparelCategory") { syncApparelGarments(); syncApparelAddOns(); }
+    if (["apparelMethod", "apparelGarment", "apparelNameRequested", "apparelNumberRequested"].includes(name)) syncApparelAddOns();
     updateRunningEstimate();
+    reportFrameHeight();
   }
   if (name) clearFieldError(name === "giftTypes" ? "giftTypes" : name);
 });
 
-document.getElementById("tumbler-toggle")?.addEventListener("click", () => {
-  if (checkedValues("giftTypes").includes("tumblers")) return;
-  tumblerManual = !tumblerManual;
-  syncConditional();
-  if (tumblerManual) {
-    document.getElementById("tumbler-calc")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
-  }
-});
 
 document.getElementById("tumblerQuantity")?.addEventListener("input", () => {
   updateTumblerQuote();
@@ -715,7 +704,7 @@ form.addEventListener("input", (event) => {
   if (
     name.endsWith("Quantity") ||
     name.endsWith("Personalization") ||
-    name === "apparelName" ||
+    ["apparelName", "apparelNumber", "apparelExtraHtvColors"].includes(name) ||
     name === "tumblerQuantity"
   ) {
     updateRunningEstimate();
@@ -787,7 +776,6 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("another").addEventListener("click", () => {
-  tumblerManual = false;
   form.reset();
   referralState = null;
   referralError = "";
@@ -962,12 +950,35 @@ function syncApparelGarments() {
   if (youthNote) youthNote.hidden = category === "adult";
 }
 
-function syncApparelName() {
-  const on = Boolean(document.getElementById("apparelNameToggle")?.checked) && !document.getElementById("product-apparel")?.hidden;
-  const field = document.getElementById("apparel-name-field");
-  const input = document.getElementById("apparelName");
-  if (field) field.hidden = !on;
-  if (input) input.disabled = !on;
+function syncApparelAddOns() {
+  const selected = !document.getElementById("product-apparel")?.hidden;
+  setShown(document.getElementById("apparel-name-field"), selected && Boolean(document.getElementById("apparelNameToggle")?.checked));
+  setShown(document.getElementById("apparel-number-field"), selected && Boolean(document.getElementById("apparelNumberToggle")?.checked));
+  setShown(document.getElementById("apparel-sleeves-field"), selected && document.getElementById("intake-apparel-garment")?.value !== "tank");
+  setShown(document.getElementById("apparel-htv-extras"), selected && checkedRadio("apparelMethod", "dtf") === "htv");
+}
+
+function checkedEnabled(name) {
+  return Boolean(document.querySelector(`input[name="${name}"]:checked:not(:disabled)`));
+}
+
+function liveOptionNumber(id) {
+  const field = document.getElementById(id);
+  if (!field || field.disabled) return 0;
+  if (!/^\d+$/.test(field.value.trim())) return Number.NaN;
+  return Number(field.value);
+}
+
+function updateItemEstimate(product, result) {
+  const amount = document.getElementById(`item-estimate-${product}`);
+  const summary = amount?.closest(".item-estimate")?.querySelector(".item-estimate-summary");
+  if (!amount) return;
+  const text = result.ok ? result.line.totalLabel : "—";
+  if (amount.textContent !== text) amount.textContent = text;
+  const detail = result.ok
+    ? (result.product?.perItemLabel || (Number.isFinite(result.product?.unitPrice) ? `$${result.product.unitPrice}` : "")) + " each · " + result.line.quantity + " selected"
+    : "Check the quantity or selected options.";
+  if (summary && summary.textContent !== detail) summary.textContent = detail;
 }
 
 function selectedQuoteOnly() {
@@ -988,13 +999,14 @@ function updateRunningEstimate() {
   const gifts = checkedValues("giftTypes");
   const lines = [];
   let incomplete = false;
-  const take = (selected, result) => {
-    if (!selected) return;
+  const take = (product, result) => {
+    if (!gifts.includes(product)) return;
+    updateItemEstimate(product, result);
     if (result.ok) lines.push(result.line);
     else incomplete = true;
   };
   take(
-    gifts.includes("apparel"),
+    "apparel",
     quoteApparelLine({
       category: checkedRadio("apparelCategory", "adult"),
       method: checkedRadio("apparelMethod", "dtf"),
@@ -1002,13 +1014,21 @@ function updateRunningEstimate() {
       size: checkedRadio("apparelCategory", "adult") === "youth" ? undefined : document.getElementById("intake-apparel-size")?.value,
       quantity: liveQuantity("apparelQuantity") ?? Number.NaN,
       fullBack: Boolean(document.querySelector('input[name="apparelFullBack"]')?.checked),
-      personalizedName: Boolean(document.getElementById("apparelNameToggle")?.checked && document.getElementById("apparelName")?.value.trim()),
+      personalizedName: checkedEnabled("apparelNameRequested"),
+      personalizedNumber: checkedEnabled("apparelNumberRequested"),
+      fullFront: checkedEnabled("apparelFullFront"),
+      leftChest: checkedEnabled("apparelLeftChest"),
+      rightChest: checkedEnabled("apparelRightChest"),
+      oversized: checkedEnabled("apparelOversized"),
+      sleeves: liveOptionNumber("apparelSleeves"),
+      specialtyVinyl: checkedEnabled("apparelSpecialtyVinyl"),
+      extraHtvColors: liveOptionNumber("apparelExtraHtvColors"),
       customDesign: Boolean(document.querySelector('input[name="apparelDesign"]')?.checked),
       rush: Boolean(document.querySelector('input[name="apparelRush"]')?.checked),
     }),
   );
   take(
-    gifts.includes("socks"),
+    "socks",
     quoteSocks({
       size: checkedRadio("socksSize", "adult"),
       personalization: Boolean(document.getElementById("socksPersonalization")?.value.trim()),
@@ -1016,7 +1036,7 @@ function updateRunningEstimate() {
     }),
   );
   take(
-    gifts.includes("hats"),
+    "hats",
     quoteHats({
       style: checkedRadio("hatsStyle", "trucker"),
       patch: Boolean(document.querySelector('input[name="hatsPatch"]')?.checked),
@@ -1024,7 +1044,7 @@ function updateRunningEstimate() {
     }),
   );
   take(
-    gifts.includes("totes"),
+    "totes",
     quoteTotes({
       style: checkedRadio("totesStyle", "standard"),
       personalization: Boolean(document.getElementById("totesPersonalization")?.value.trim()),
@@ -1032,7 +1052,7 @@ function updateRunningEstimate() {
     }),
   );
   take(
-    gifts.includes("journals"),
+    "journals",
     quoteJournals({
       type: checkedRadio("journalType", "spiral"),
       size: document.getElementById("journalSize")?.value || "medium",
@@ -1041,7 +1061,7 @@ function updateRunningEstimate() {
     }),
   );
   take(
-    gifts.includes("bookmarks"),
+    "bookmarks",
     quoteBookmarks({
       style: checkedRadio("bookmarksStyle", "standard"),
       personalization: Boolean(document.getElementById("bookmarksPersonalization")?.value.trim()),
@@ -1063,7 +1083,7 @@ function updateRunningEstimate() {
   }
   const quoteOnly = selectedQuoteOnly();
   const priced = lines.length || incomplete || ["apparel", "socks", "hats", "totes", "journals", "bookmarks"].some((value) => gifts.includes(value)) || (calc && !calc.hidden);
-  if (!priced) {
+  if (!priced && !quoteOnly.length) {
     box.hidden = true;
     return;
   }
@@ -1071,6 +1091,8 @@ function updateRunningEstimate() {
     promo: promoState.enabled ? promoState : null,
     referral: referralState,
   });
+  const kicker = document.getElementById("running-kicker");
+  if (kicker) kicker.textContent = !priced ? "Custom quote needed" : quoteOnly.length ? "Estimated total for priced items only" : "Running estimate";
   const list = document.getElementById("running-lines");
   list?.replaceChildren();
   for (const line of estimate?.lines || []) {
@@ -1083,7 +1105,7 @@ function updateRunningEstimate() {
   const sub = document.getElementById("running-sub");
   if (sub) {
     sub.textContent = incomplete
-      ? "Enter a quantity for each selected item."
+      ? "Check the quantities and options for each selected item."
       : estimate?.subtotalLabel && estimate.subtotalLabel !== estimate.totalLabel
         ? `Subtotal ${estimate.subtotalLabel}`
         : "";
@@ -1101,7 +1123,7 @@ function updateRunningEstimate() {
   const quotes = document.getElementById("running-quotes");
   if (quotes) {
     quotes.hidden = !quoteOnly.length;
-    quotes.textContent = quoteOnly.map((item) => `${item.label}: ${item.note}`).join(" · ");
+    quotes.textContent = quoteOnly.length ? "Quoted separately (not included in this estimate): " + quoteOnly.map((item) => item.label).join(" · ") : "";
   }
   const total = document.getElementById("running-total");
   if (total) total.textContent = incomplete ? "—" : estimate?.totalLabel || "—";

@@ -21,7 +21,7 @@ import {
   quoteApparel,
   tumblerPriceRows,
 } from "../src/pricing.js";
-import { GLITTER_PRICE, MONOGRAM_PRICE, TUMBLER_FINISHES, TUMBLER_RHINESTONES } from "../src/tumbler.js";
+import { MONOGRAM_PRICE, TUMBLER_FINISHES, TUMBLER_RHINESTONES } from "../src/tumbler.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GROUP_SENTENCE =
@@ -274,7 +274,6 @@ test("tumbler rows on the price list match the intake calculator", () => {
     [
       ["Sublimation / Full Wrap / Vinyl base", "$25"],
       ["Laser Engraved base", "$30"],
-      ["Glitter finish (epoxy sealed)", "+$15"],
       ["Accent rhinestones (rim, band, or name highlight)", "+$20"],
       ["Full rhinestone / bling coverage", "+$55"],
       ["Custom name / monogram", "+$5"],
@@ -282,10 +281,9 @@ test("tumbler rows on the price list match the intake calculator", () => {
   );
   assert.equal(rows[0].amount, TUMBLER_FINISHES.find((item) => item.value === "sublimation").price);
   assert.equal(rows[1].amount, TUMBLER_FINISHES.find((item) => item.value === "laser").price);
-  assert.equal(rows[2].amount, GLITTER_PRICE);
-  assert.equal(rows[3].amount, TUMBLER_RHINESTONES.find((item) => item.value === "accent").price);
-  assert.equal(rows[4].amount, TUMBLER_RHINESTONES.find((item) => item.value === "full").price);
-  assert.equal(rows[5].amount, MONOGRAM_PRICE);
+  assert.equal(rows[2].amount, TUMBLER_RHINESTONES.find((item) => item.value === "accent").price);
+  assert.equal(rows[3].amount, TUMBLER_RHINESTONES.find((item) => item.value === "full").price);
+  assert.equal(rows[4].amount, MONOGRAM_PRICE);
 });
 
 test("the public price list renders every table, the calculator, and the quote path", () => {

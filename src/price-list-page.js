@@ -355,7 +355,6 @@ function liveEstimates() {
             <option value="sublimation" selected>Sublimation / Full Wrap / Vinyl — $25</option>
             <option value="laser">Laser Engraved — $30</option>
           </select>
-          <label class="choice"><input type="checkbox" id="est-tumbler-glitter" value="yes"><span><strong>Glitter finish</strong><small>+$15</small></span></label>
           <label for="est-tumbler-stones">Rhinestones</label>
           <select class="price-select" id="est-tumbler-stones">
             <option value="none" selected>None</option>
@@ -392,7 +391,7 @@ function careInstructions() {
             <li>Hand wash only.</li>
             <li>Do not soak.</li>
             <li>Not dishwasher or microwave safe.</li>
-            <li>Avoid extreme heat — especially for glitter, epoxy, and rhinestone finishes.</li>
+            <li>Avoid extreme heat — especially for rhinestone finishes.</li>
           </ul>
         </article>
         <article class="care-card">
