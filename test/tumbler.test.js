@@ -273,7 +273,6 @@ describe("saved submissions", () => {
       "Gift Baskets, Ornaments & Keepsakes",
       "Something else",
       "Custom Tumbler Calculator",
-      "Glitter Finish (epoxy sealed)",
       "Full Rhinestone / Bling Coverage",
       "I have artwork / a logo ready",
       "H & H supplies the item",
@@ -285,7 +284,7 @@ describe("saved submissions", () => {
     }
     assert.match(html, /data-price="25"/);
     assert.match(html, /data-price="30"/);
-    assert.match(html, /data-price="15"/);
+    assert.doesNotMatch(html, /id="tumblerGlitter"/);
     assert.match(html, /data-price="20"/);
     assert.match(html, /data-price="55"/);
     assert.match(html, /data-price="5"/);

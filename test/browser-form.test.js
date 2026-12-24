@@ -322,7 +322,7 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
     assert.equal(catalog, "catalog");
     assert.equal(await evaluate("document.getElementById('tumbler-calc').hidden"), true);
 
-    await evaluate("document.getElementById('tumbler-toggle').click(), 'open'");
+    await evaluate(`(() => {const item = document.querySelector('input[name="giftTypes"][value="tumblers"]'); item.checked = true; item.dispatchEvent(new Event("change", {bubbles:true})); return "open";})()`);
     await waitFor("document.getElementById('tumbler-calc').hidden ? '' : 'open'", "tumbler calculator");
     assert.equal(await evaluate("document.getElementById('tumbler-total').textContent"), "$25");
     assert.equal(await evaluate("document.getElementById('tumbler-each').textContent"), "$25 each");
@@ -336,9 +336,6 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
       pick("tumblerSize", "custom");
       pick("tumblerFinish", "laser");
       pick("tumblerRhinestones", "accent");
-      const glitter = document.getElementById("tumblerGlitter");
-      glitter.checked = true;
-      glitter.dispatchEvent(new Event("change", { bubbles: true }));
       const monogram = document.getElementById("tumblerMonogram");
       monogram.checked = true;
       monogram.dispatchEvent(new Event("change", { bubbles: true }));
@@ -355,8 +352,8 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
       gift("vinyl");
       return "set";
     })()`);
-    assert.equal(await evaluate("document.getElementById('tumbler-total').textContent"), "$840");
-    assert.equal(await evaluate("document.getElementById('tumbler-each').textContent"), "$70 each");
+    assert.equal(await evaluate("document.getElementById('tumbler-total').textContent"), "$660");
+    assert.equal(await evaluate("document.getElementById('tumbler-each').textContent"), "$55 each");
     assert.equal(await evaluate("document.getElementById('tumbler-size-note').hidden"), false);
     assert.equal(await evaluate("document.getElementById('tumbler-group-note').hidden"), false);
     assert.equal(await evaluate("document.getElementById('tumbler-craft-note').hidden"), false);
@@ -394,7 +391,7 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
       "tumbler confirmation",
     );
     const thanks = await evaluate("document.getElementById('thanks-tumbler').innerText");
-    assert.match(thanks, /\$70 each · \$840 estimated total/);
+    assert.match(thanks, /\$55 each · \$660 estimated total/);
     assert.match(thanks, /Estimate only/);
     assert.match(thanks, /group\/team discount/);
     const facts = await evaluate("document.getElementById('thanks-facts').innerText");
@@ -405,7 +402,7 @@ test("the catalog, tumbler calculator, and project notes work on a phone-sized s
     assert.match(facts, /providing my own item/);
 
     const payload = await (await fetch(`${base}/api/submissions/${reference}`)).json();
-    assert.equal(payload.submission.tumbler.totalPrice, 840);
+    assert.equal(payload.submission.tumbler.totalPrice, 660);
     assert.equal(payload.submission.tumbler.finish, "laser");
     assert.equal(payload.submission.tumbler.rhinestones, "accent");
     assert.equal(payload.submission.details.apparelNotes, "Two adult large");
