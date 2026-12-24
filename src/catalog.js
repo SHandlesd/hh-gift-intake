@@ -16,7 +16,7 @@ export const MEMORIAL_PRODUCTS = [
   { value: "memorial_legacy", label: "Memory & Legacy", hint: "Remembrance journals, personalized keepsake boxes and memory cards" },
   { value: "memorial_celebration", label: "Celebration of Life", hint: "Memorial apparel, personalized tumblers, tribute displays and remembrance gifts" },
 ];
-export const QUOTE_ONLY_PRODUCTS = ["printing", "engraving", "vinyl", ...MEMORIAL_PRODUCTS.map(item => item.value)];
+export const QUOTE_ONLY_PRODUCTS = ["keepsakes", "other", "printing", "engraving", "vinyl", ...MEMORIAL_PRODUCTS.map(item => item.value)];
 
 export const GIFT_TYPES = [
   ...MEMORIAL_PRODUCTS.map(item => ({ ...item, label: "Omega Everlasting · " + item.label })),
@@ -188,9 +188,10 @@ function productChoice(item) {
   const estimate = ESTIMATED_PRODUCTS.includes(item.value) ? ' data-estimate="true"' : "";
   const quoteOnly = QUOTE_ONLY_PRODUCTS.includes(item.value) ? ' data-quote-only="true"' : "";
   const hint = item.hint ? `<small>${escapeHtml(item.hint)}</small>` : "";
+  const estimateTag = estimate ? '<small class="product-price-tag">Live estimate available</small>' : '<small class="product-price-tag quote-tag">Custom quote</small>';
   return `<label class="choice">
         <input type="checkbox" name="giftTypes" value="${escapeHtml(item.value)}"${estimate}${quoteOnly}>
-        <span><strong>${escapeHtml(item.label)}</strong>${hint}</span>
+        <span><strong>${escapeHtml(item.label)}</strong>${hint}${estimateTag}</span>
       </label>`;
 }
 
@@ -243,11 +244,17 @@ export function renderGiftTabs() {
 function panel(id, product, inner) {
   return `<div class="product-panel" id="product-${escapeHtml(id)}" data-product="${escapeHtml(product)}" hidden>
       ${inner}
+      ${ESTIMATED_PRODUCTS.includes(product) ? `<div class="item-estimate" aria-live="polite" aria-atomic="true">
+        <div><strong>Item estimate</strong><p class="item-estimate-summary"></p></div>
+        <p class="item-estimate-amount" id="item-estimate-${escapeHtml(product)}">—</p>
+        <small>Before discounts. Additional design details may change the final quote.</small>
+      </div>` : ""}
     </div>`;
 }
 
 function quotePanel(id, product, copy) {
   return `<div class="product-panel quote-only-panel" id="product-${escapeHtml(id)}" data-product="${escapeHtml(product)}" data-quote-only="true" hidden>
+      <h3>${escapeHtml(giftByValue(product).label)}</h3>
       <p class="quote-pill">${escapeHtml(QUOTE_ONLY_NOTE)}</p>
       <p class="hint">${escapeHtml(copy)}</p>
     </div>`;
@@ -270,7 +277,7 @@ export function renderProductPanels() {
   const apparel = panel(
     "apparel",
     "apparel",
-    `<h3>Custom Apparel estimate</h3>
+    `<h3>Customize &amp; estimate: Apparel</h3>
       <p class="hint">Tees, crewnecks, hoodies, polos, and tanks. ${escapeHtml(ESTIMATE_DISCLAIMER)}</p>
       <fieldset>
         <legend>Who is it for?</legend>
@@ -298,15 +305,41 @@ export function renderProductPanels() {
       </div>
       <fieldset>
         <legend>Optional add-ons</legend>
+        <p class="hint">Your base price includes one standard placement. Select only the additional placements you want.</p>
         <div class="choices">
           <label class="choice"><input type="checkbox" name="apparelFullBack" value="yes" disabled><span><strong>Full back</strong><small>${escapeHtml(feeHint("Full back design", " each"))}</small></span></label>
-          <label class="choice"><input type="checkbox" id="apparelNameToggle" value="yes" disabled><span><strong>Name</strong><small>${escapeHtml(feeHint("Personalized name", " each"))}</small></span></label>
+          ${[
+            ["apparelFullFront", "Additional full front design"],
+            ["apparelLeftChest", "Left chest design"],
+            ["apparelRightChest", "Right chest design"],
+            ["apparelOversized", "Oversized design"],
+          ].map(([name,label]) => `<label class="choice"><input type="checkbox" name="${name}" value="yes" disabled><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(feeHint(label, " each"))}</small></span></label>`).join("")}
+          <label class="choice"><input type="checkbox" id="apparelNameToggle" name="apparelNameRequested" value="yes" disabled><span><strong>Name</strong><small>${escapeHtml(feeHint("Personalized name", " each"))}</small></span></label>
+          <label class="choice"><input type="checkbox" id="apparelNumberToggle" name="apparelNumberRequested" value="yes" disabled><span><strong>Number</strong><small>${escapeHtml(feeHint("Personalized number", " each"))}</small></span></label>
           <label class="choice"><input type="checkbox" name="apparelDesign" value="yes" disabled><span><strong>Custom design</strong><small>${escapeHtml(feeHint("Custom design creation", " once"))}</small></span></label>
           <label class="choice"><input type="checkbox" name="apparelRush" value="yes" disabled><span><strong>Rush</strong><small>${escapeHtml(feeHint("Rush order", " once"))}</small></span></label>
         </div>
       </fieldset>
+      <div class="field" id="apparel-sleeves-field">
+        <label for="apparelSleeves">Additional sleeves to decorate <span class="optional">${escapeHtml(feeHint("Sleeve design (per sleeve)", " per sleeve"))}</span></label>
+        <select id="apparelSleeves" name="apparelSleeves" disabled><option value="0">None</option><option value="1">One sleeve</option><option value="2">Both sleeves</option></select>
+        <p class="field-error" id="apparelSleeves-error" hidden></p>
+      </div>
+      <fieldset id="apparel-htv-extras" hidden>
+        <legend>Heat Transfer Vinyl upgrades</legend>
+        <label class="choice"><input type="checkbox" name="apparelSpecialtyVinyl" value="yes" disabled><span><strong>Glitter or specialty vinyl</strong><small>${escapeHtml(feeHint("Glitter or specialty vinyl", " each"))}</small></span></label>
+        <div class="field"><label for="apparelExtraHtvColors">Additional HTV colors <span class="optional">${escapeHtml(feeHint("Additional HTV color", " per additional color, per item"))}</span></label>
+          <input type="number" id="apparelExtraHtvColors" name="apparelExtraHtvColors" value="0" min="0" max="9" step="1" inputmode="numeric" disabled>
+          <p class="field-error" id="apparelExtraHtvColors-error" hidden></p>
+        </div>
+      </fieldset>
+      <div class="field" id="apparel-number-field" hidden>
+        <label for="apparelNumber">Number to add <span class="optional">optional for now</span></label>
+        <input id="apparelNumber" name="apparelNumber" type="text" maxlength="20" disabled>
+        <p class="field-error" id="apparelNumber-error" hidden></p>
+      </div>
       <div class="field" id="apparel-name-field" hidden>
-        <label for="apparelName">Name to add</label>
+        <label for="apparelName">Name to add <span class="optional">optional for now</span></label>
         <input id="apparelName" name="apparelName" type="text" maxlength="80" disabled>
         <p class="field-error" id="apparelName-error" hidden></p>
       </div>
@@ -447,7 +480,8 @@ export function renderProductPanels() {
     "keepsakes",
     "keepsakes",
     `<h3>Gift Baskets, Ornaments &amp; Keepsakes</h3>
-      <p class="hint">Shelby will confirm pricing for gathered sets and keepsakes with your quote.</p>
+      <p class="quote-pill">${escapeHtml(QUOTE_ONLY_NOTE)}</p>
+      <p class="hint">Shelby will confirm pricing for gathered sets and keepsakes with your quote. Share the item, size, material, personalization and quantity in your description below.</p>
       ${renderSwatchField("keepsakes", "Keepsake color", { disabled: true })}`,
   );
 
@@ -460,6 +494,7 @@ export function renderProductPanels() {
     totes,
     keepsakes,
     ...MEMORIAL_PRODUCTS.map(item => quotePanel(item.value, item.value, "Omega Everlasting memorial gifts are custom quoted based on the chosen design, materials, size, personalization and quantity. Describe your preferred item and any details or remembrance message below.")),
+    quotePanel("other", "other", "Describe the item, size, options and quantity below so Shelby can prepare a quote."),
     quotePanel("printing", "printing", "3D design and printing is quoted by Shelby. There isn’t a fixed price for this."),
     quotePanel("engraving", "engraving", "Laser engraving is quoted by Shelby. There isn’t a fixed price for this."),
     quotePanel("vinyl", "vinyl", "Vinyl banners and signs are quoted by Shelby. Share the size in the note below."),

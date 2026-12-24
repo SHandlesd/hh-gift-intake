@@ -10,14 +10,9 @@ import {
   tumblerLine,
 } from "./estimates.js";
 import { QUOTE_ONLY_NOTE } from "./pricing.js";
-import { GIFT_TYPES } from "./catalog.js";
+import { GIFT_TYPES, QUOTE_ONLY_PRODUCTS } from "./catalog.js";
 
-const QUOTE_ONLY = [
-  ...GIFT_TYPES.filter(item => item.value.startsWith("memorial_")),
-  { value: "printing", label: "3D Design & Printing" },
-  { value: "engraving", label: "Laser Engraving" },
-  { value: "vinyl", label: "Vinyl Banners & Signs" },
-];
+const QUOTE_ONLY = GIFT_TYPES.filter(item => QUOTE_ONLY_PRODUCTS.includes(item.value));
 
 function last(value) {
   const raw = Array.isArray(value) ? value.at(-1) : value;
@@ -84,7 +79,8 @@ function colorSummary(color) {
 function paint(line, color) {
   if (!line) return null;
   const extra = colorSummary(color);
-  return extra ? { ...line, summary: `${line.summary}${extra}` } : line;
+  const personalization = color?.personalizationText ? ` · Personalization: ${color.personalizationText}` : "";
+  return extra || personalization ? { ...line, summary: `${line.summary}${extra}${personalization}` } : line;
 }
 
 function quoteOnlyLine(value) {
@@ -123,12 +119,24 @@ export function collectProducts(fields, giftTypes, tumblerQuote, discounts = {})
       size: last(fields?.apparelSize) || undefined,
       quantity: quantity === null ? Number.NaN : quantity,
       fullBack: flag(fields?.apparelFullBack),
-      personalizedName: Boolean(last(fields?.apparelName)),
+      personalizedName: flag(fields?.apparelNameRequested) || Boolean(last(fields?.apparelName)),
+      personalizedNumber: flag(fields?.apparelNumberRequested),
+      fullFront: flag(fields?.apparelFullFront),
+      leftChest: flag(fields?.apparelLeftChest),
+      rightChest: flag(fields?.apparelRightChest),
+      oversized: flag(fields?.apparelOversized),
+      sleeves: Number(last(fields?.apparelSleeves) || 0),
+      specialtyVinyl: flag(fields?.apparelSpecialtyVinyl),
+      extraHtvColors: Number(last(fields?.apparelExtraHtvColors) || 0),
       customDesign: flag(fields?.apparelDesign),
       rush: flag(fields?.apparelRush),
     });
     if (last(fields?.apparelName).length > 80) errors.apparelName = "That name is a bit too long.";
-    take("apparel", result, color.color);
+    if (last(fields?.apparelNumber).length > 20) errors.apparelNumber = "That number is a bit too long.";
+    take("apparel", result, {
+      ...color.color,
+      personalizationText: [last(fields?.apparelName), flag(fields?.apparelNumberRequested) ? last(fields?.apparelNumber) : ""].filter(Boolean).join(" · "),
+    });
   }
 
   if (selected.has("socks")) {

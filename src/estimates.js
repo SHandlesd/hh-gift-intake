@@ -291,6 +291,8 @@ const APPAREL_ERRORS = {
   garment: "apparelGarment",
   size: "apparelSize",
   quantity: "apparelQuantity",
+  sleeves: "apparelSleeves",
+  extraHtvColors: "apparelExtraHtvColors",
 };
 
 export function quoteApparelLine(input = {}) {
@@ -310,6 +312,7 @@ export function quoteApparelLine(input = {}) {
     `quantity ${quote.quantity}`,
     input.fullBack ? "full back" : "",
     input.personalizedName ? "name" : "",
+    ...quote.extraAddOns,
     input.customDesign ? "custom design" : "",
     input.rush ? "rush" : "",
   ]

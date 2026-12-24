@@ -225,10 +225,7 @@ export function renderTumblerCalculator() {
     }),
   ).join("\n");
 
-  return `<div class="calc-launch">
-        <button type="button" class="text-button" id="tumbler-toggle" aria-expanded="false" aria-controls="tumbler-calc">Estimate a custom tumbler</button>
-      </div>
-      <section class="tumbler-calc" id="tumbler-calc" hidden aria-labelledby="tumbler-calc-title">
+  return `<section class="tumbler-calc" id="tumbler-calc" hidden aria-labelledby="tumbler-calc-title">
         <input type="hidden" name="tumblerEstimate" value="yes" disabled>
         <div class="calc-head">
           <h3 id="tumbler-calc-title">Custom Tumbler Calculator</h3>
@@ -253,15 +250,6 @@ export function renderTumblerCalculator() {
         <fieldset>
           <legend>Add-ons</legend>
           <div class="choices">
-            ${choice({
-              type: "checkbox",
-              name: "tumblerGlitter",
-              id: "tumblerGlitter",
-              value: "yes",
-              label: "Glitter Finish (epoxy sealed)",
-              hint: `+${money(GLITTER_PRICE)}`,
-              price: GLITTER_PRICE,
-            })}
             ${choice({
               type: "checkbox",
               name: "tumblerMonogram",
@@ -291,7 +279,7 @@ export function renderTumblerCalculator() {
           <p class="estimate-each" id="tumbler-each">${escapeHtml(initial.unitLabel)} each</p>
           <p class="hint estimate-disclaimer">${escapeHtml(TUMBLER_DISCLAIMER)}</p>
           <p class="calc-note" id="tumbler-group-note" hidden>${escapeHtml(GROUP_NOTE)}</p>
-          <p class="calc-note" id="tumbler-craft-note" hidden>${escapeHtml(CRAFT_NOTE)}</p>
+          <p class="calc-note" id="tumbler-craft-note" hidden>Hand-placed rhinestones need extra crafting time. If your deadline is tight, note it below.</p>
         </div>
       </section>`;
 }

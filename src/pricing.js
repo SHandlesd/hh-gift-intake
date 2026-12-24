@@ -1,4 +1,4 @@
-import { GLITTER_PRICE, GROUP_QUANTITY, MONOGRAM_PRICE, TUMBLER_FINISHES, TUMBLER_RHINESTONES } from "./tumbler.js";
+import { GROUP_QUANTITY, MONOGRAM_PRICE, TUMBLER_FINISHES, TUMBLER_RHINESTONES } from "./tumbler.js";
 
 export const GROUP_CALLOUT =
   "Group and team discounts are available on orders of 12 or more pieces for schools, churches, teams, businesses, and events — reach out for a custom bulk quote.";
@@ -166,7 +166,6 @@ export function tumblerPriceRows() {
   return [
     { label: "Sublimation / Full Wrap / Vinyl base", amount: finishPrice("sublimation"), addon: false },
     { label: "Laser Engraved base", amount: finishPrice("laser"), addon: false },
-    { label: "Glitter finish (epoxy sealed)", amount: GLITTER_PRICE, addon: true },
     { label: "Accent rhinestones (rim, band, or name highlight)", amount: stonePrice("accent"), addon: true },
     { label: "Full rhinestone / bling coverage", amount: stonePrice("full"), addon: true },
     { label: "Custom name / monogram", amount: MONOGRAM_PRICE, addon: true },
@@ -226,6 +225,30 @@ export function quoteApparel(input = {}) {
     perItemMax += fee.max;
   }
 
+  const extras = [];
+  function addPerPiece(label, count = 1) {
+    if (!count) return;
+    const fee = feeByLabel(label);
+    perItemMin += fee.min * count;
+    perItemMax += fee.max * count;
+    extras.push(count === 1 ? label : `${label} × ${count}`);
+  }
+  const sleeves = garment.value === "tank" ? 0 : Number(input.sleeves ?? 0);
+  const extraHtvColors = method === "htv" ? Number(input.extraHtvColors ?? 0) : 0;
+  if (!Number.isInteger(sleeves) || sleeves < 0 || sleeves > 2)
+    errors.sleeves = "Choose 0, 1 or 2 sleeves.";
+  if (!Number.isInteger(extraHtvColors) || extraHtvColors < 0 || extraHtvColors > 9)
+    errors.extraHtvColors = "Choose 0–9 additional HTV colors.";
+  if (Object.keys(errors).length) return { ok: false, errors, quote: null };
+  if (input.fullFront) addPerPiece("Additional full front design");
+  if (input.leftChest) addPerPiece("Left chest design");
+  if (input.rightChest) addPerPiece("Right chest design");
+  addPerPiece("Sleeve design (per sleeve)", sleeves);
+  if (input.personalizedNumber) addPerPiece("Personalized number");
+  if (input.oversized) addPerPiece("Oversized design");
+  if (method === "htv" && input.specialtyVinyl) addPerPiece("Glitter or specialty vinyl");
+  addPerPiece("Additional HTV color", extraHtvColors);
+
   let totalMin = perItemMin * quantity;
   let totalMax = perItemMax * quantity;
   if (input.customDesign) {
@@ -253,6 +276,7 @@ export function quoteApparel(input = {}) {
       sizeLabel: sizeItem?.label || "",
       quantity,
       baseRate,
+      extraAddOns: extras,
       perItemMin,
       perItemMax,
       totalMin,
