@@ -1591,3 +1591,18 @@ html.is-embedded #inquiry-form .section-menu { scroll-margin-top: 16px; }
 @media (min-width: 520px) {
   #inquiry-form .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Product-specific estimate cards */
+#inquiry-form .product-price-tag { color: var(--forest); font-size: .75rem; font-weight: 700; }
+#inquiry-form .quote-tag { color: var(--ink-soft); }
+#inquiry-form .selected-estimates-heading { margin: 16px 0; padding-top: 12px; border-top: 1px solid #c1cbbd; }
+#inquiry-form .selected-estimates-heading h3 { color: var(--forest-deep); font-size: 1.35rem; margin-bottom: 4px; }
+#inquiry-form .item-estimate { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px 12px; padding: 12px; margin: 10px 0 12px; background: #e6eee5; color: var(--forest-deep); border: 1px solid #b5c7b3; border-radius: 12px; }
+#inquiry-form .item-estimate-summary { margin: 3px 0 0; font-size: .9rem; }
+#inquiry-form .item-estimate-amount { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); font-weight: 750; text-align: right; overflow-wrap: anywhere; }
+#inquiry-form .item-estimate > small { grid-column: 1 / -1; font-size: .78rem; }
+#inquiry-form .running-quotes { overflow-wrap: anywhere; }
+@media(max-width: 420px) {
+  #inquiry-form .item-estimate { grid-template-columns: 1fr; }
+  #inquiry-form .item-estimate-amount { text-align: left; }
+}

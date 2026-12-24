@@ -165,6 +165,10 @@
               <!--GIFT_TABS-->
               <p class="field-error" id="giftTypes-error" hidden></p>
             </fieldset>
+            <div class="selected-estimates-heading" id="selected-estimates-heading" hidden>
+              <h3>Customize your selected gifts</h3>
+              <p class="hint">Choose options and quantities for each item. Remove its selection above to hide its estimate. If you need multiple styles or sizes of a product, describe them below so Shelby can confirm the full quote.</p>
+            </div>
             <!--PRODUCT_PANELS-->
             <div class="field" id="other-gift" hidden>
               <label for="giftTypeOther">What else do you have in mind?</label>
@@ -179,14 +183,14 @@
               <p class="field-error" id="referralCode-error" hidden></p>
             </div>
             <section class="estimate-card running-estimate" id="running-estimate" hidden aria-live="polite">
-              <p class="estimate-kicker">Running estimate</p>
+              <p class="estimate-kicker" id="running-kicker">Running estimate</p>
               <ul class="running-lines" id="running-lines"></ul>
               <p class="running-sub" id="running-sub"></p>
               <p class="running-off" id="running-promo" hidden></p>
               <p class="running-off" id="running-code" hidden></p>
               <p class="running-quotes" id="running-quotes" hidden></p>
               <p class="estimate-total" id="running-total"></p>
-              <p class="hint estimate-disclaimer">Estimate only — final quote confirmed by Shelby.</p>
+              <p class="hint estimate-disclaimer">Estimate only — final quote confirmed by Shelby. Prices assume standard H &amp; H-supplied items and exclude unpriced work, shipping and taxes.</p>
               <p class="calc-note" id="running-group">Group and team discounts are available on orders of 12 or more pieces for schools, churches, teams, businesses, and events — reach out for a custom bulk quote.</p>
             </section>
             <fieldset id="field-designReadiness" data-field="designReadiness" tabindex="-1" aria-describedby="designReadiness-error">
